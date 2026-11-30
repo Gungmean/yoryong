@@ -415,7 +415,7 @@ function drawCombatGround() {
       const pose = Math.min(3, Math.floor(t * 4));
       if (assets.summons.naturalWidth) {
         drawFieldCell(assets.summons, pose*108, e.id*108, 108, 108, 54, 104,
-          x, feet, e.ultimate ? 1.35 : 1, e.ultimate ? 1.35 : 1, e.flip);
+          x, feet, 1, 1, e.flip);
       } else drawActor("scholar" + e.id, 4 + pose, x, feet, 74, e.flip);
       g.restore();
       if (!quietCombat() && t < .74) {

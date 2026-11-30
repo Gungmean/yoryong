@@ -39,14 +39,23 @@ const wardTechniques = [
   "새싹의 용틀임", "황금 날개 군무", "대륙판 충돌", "내핵 공명",
 ];
 const wardChoreography = [
-  { impact: .86, tail: 1.40, shake: 12, pause: .105 }, // Newton: heavy vertical stop
-  { impact: .66, tail: 1.42, shake: 3, pause: .118 },  // Einstein: hold, then release
-  { impact: .80, tail: 1.52, shake: 8, pause: .072 },  // Lavoisier: settling pans
-  { impact: .74, tail: 1.36, shake: 5, pause: .048 },  // Mendeleev: quick fracture
-  { impact: .90, tail: 1.63, shake: 8, pause: .063 },  // Mendel: growing canopy
-  { impact: .70, tail: 1.56, shake: 4, pause: .036 },  // Darwin: continuous sweep
-  { impact: .91, tail: 1.66, shake: 13, pause: .110 }, // Wegener: collision
-  { impact: .79, tail: 1.69, shake: 9, pause: .075 },  // Lehmann: traveling pulses
+  // Time to launch, distance travelled, lift and sprite frame.
+  { line: "사과가 떨어질 자리는 정해졌네.", impact: 2.38, flight: .72, tail: 1.40, shake: 12, pause: .105,
+    stride: 108, rise: 60, aim: 126, poses: [[0,0,0,0],[.18,.04,0,2],[.48,.64,5,1],[.72,.89,0,4],[.91,1,26,5],[1,1,13,6]] },
+  { line: "시계가 멈추는 바로 그 순간이야.", impact: 2.34, flight: .78, tail: 1.42, shake: 3, pause: .118,
+    stride: 87, rise: 26, aim: 88, poses: [[0,0,0,0],[.20,.07,0,1],[.55,.87,19,4],[.77,1,27,5],[.94,1,27,5],[1,1,25,6]] },
+  { line: "저울을 맞추면 틈이 드러납니다.", impact: 2.38, flight: .73, tail: 1.42, shake: 8, pause: .072,
+    stride: 96, rise: 17, aim: 56, poses: [[0,0,0,0],[.18,.09,0,2],[.46,.61,0,1],[.69,1,0,4],[.88,.92,0,5],[1,.97,7,6]] },
+  { line: "원소들은 제자리를 알고 있지.", impact: 2.16, flight: .66, tail: 1.36, shake: 5, pause: .048,
+    stride: 120, rise: 30, aim: 69, poses: [[0,0,0,0],[.17,.05,0,2],[.43,.48,7,1],[.72,.81,18,4],[.87,.97,8,5],[1,1,0,6]] },
+  { line: "뿌리야, 발밑부터 뻗어라.", impact: 2.48, flight: .79, tail: 1.63, shake: 8, pause: .063,
+    stride: 87, rise: -16, aim: 20, poses: [[0,0,0,0],[.18,.08,0,2],[.48,.79,4,1],[.66,1,0,4],[.86,.95,0,7],[1,.95,0,6]] },
+  { line: "자, 날개를 펴고 바람을 타렴.", impact: 2.40, flight: .83, tail: 1.56, shake: 4, pause: .036,
+    stride: 142, rise: 37, aim: 79, poses: [[0,0,0,0],[.18,.14,0,2],[.43,.42,9,1],[.65,.77,46,4],[.86,.95,69,5],[1,1,53,6]] },
+  { line: "두 판이 맞닿는 곳을 보게.", impact: 2.49, flight: .76, tail: 1.66, shake: 13, pause: .110,
+    stride: 119, rise: -14, aim: 22, poses: [[0,0,0,0],[.19,.06,0,2],[.48,.54,4,1],[.68,.78,29,4],[.89,1,43,5],[1,1,0,7]] },
+  { line: "파동이 돌아온다. 지금이다!", impact: 2.44, flight: .85, tail: 1.69, shake: 9, pause: .075,
+    stride: 112, rise: -10, aim: 25, poses: [[0,0,0,0],[.20,.07,0,2],[.45,.62,6,1],[.70,1,0,5],[.87,.88,0,6],[1,.95,0,7]] },
 ];
 
 function wardClosed(boss) {
@@ -135,35 +144,23 @@ function refreshScholarUltimate(boss) {
   if ($("ultimate-name").textContent !== name) $("ultimate-name").textContent = name;
 }
 
-let cutInRemaining = 0;
-
-function showScholarCutIn(id) {
-  const cutIn = $("scholar-cut-in");
-  $("cut-in-portrait").src = portraitPath("scholar" + id);
-  $("cut-in-scholar").textContent = scholars[id][0];
-  $("cut-in-skill").textContent = wardTechniques[id];
-  const [, color, face] = techniqueInk[id];
-  cutIn.dataset.technique = id;
-  cutIn.style.setProperty("--cut-in-color", color);
-  cutIn.style.setProperty("--cut-in-face", face);
-  cutIn.style.setProperty("--cut-in-bed", cutInBeds[id]);
-  cutIn.style.setProperty("--cut-in-engraving", id);
-  cutIn.toggleAttribute("data-quiet", quietCombat());
-  cutInRemaining = .94;
-  cutIn.hidden = false;
-}
-
-function advanceScholarCutIn(dt) {
-  if (!cutInRemaining) return;
-  cutInRemaining = Math.max(0, cutInRemaining - dt);
-  if (!cutInRemaining) $("scholar-cut-in").hidden = true;
-}
+let wardCinematic = null;
 
 function castScholarUltimate() {
   const boss = foes.find(wardPrimed);
-  if (modal || cutInRemaining || !boss || boss.wardCast) return;
+  if (modal || wardCinematic || !boss) return;
   const [id] = bossStudies[boss.kind][boss.readyWard];
-  const dir = Math.sign(boss.x - player.x) || player.face;
+  const direction = Math.sign(boss.x - player.x) || player.face;
+  const stage = wardChoreography[id];
+  let spawn = clamp(player.x - direction * 47, 30, worldWidth - 30);
+  if (Math.abs(spawn - player.x) < 32) spawn = clamp(player.x + direction * 47, 30, worldWidth - 30);
+  const forwardRoom = (boss.x - spawn) * direction - boss.half - 26;
+  const backRoom = direction > 0 ? spawn - 30 : worldWidth - 30 - spawn;
+  const stride = forwardRoom >= 38 ? Math.min(forwardRoom, stage.stride)
+    : -Math.min(backRoom, stage.stride * .53);
+  const cast = {id, direction, boss, stage, spawn, stride, elapsed:0, freeze:0,
+    launch:stage.impact - stage.flight, end:stage.impact + stage.tail};
+
   boss.warn = 0;
   boss.plan = null;
   boss.rush = null;
@@ -171,38 +168,65 @@ function castScholarUltimate() {
   boss.bolts.length = 0;
   bossZones.length = 0;
   shots = shots.filter(shot => !shot.team);
-  boss.wardCast = {id, dir, elapsed:0};
+  contactPause = 0;
+  shake = 0;
+  player.vx = player.dash = player.buffer = player.swing = 0;
+  player.face = direction;
   player.castTime = .42;
-  showScholarCutIn(id);
-  combatEvent("summon", player.x - dir * 36, player.y - 38, 1.15, {id, flip:dir < 0, ultimate:true});
-  playEffect(skillSounds[id].cast);
+  boss.wardCast = wardCinematic = cast;
+  setWardDialogue(cast);
+  playEffect("doubleJump", .36);
   statusBars();
   $("world").focus({preventScroll:true});
 }
 
-function advanceWardCast(boss, dt) {
-  const cast = boss.wardCast;
-  if (!cast) return;
-  cast.elapsed += dt;
-  const {id, dir} = cast;
-  const stage = wardChoreography[id];
-  if (cast.elapsed < stage.impact) return;
+function resolveWardImpact(cast) {
+  const {boss, id, direction, stage} = cast;
   boss.wardCast = null;
   boss.openStudy = boss.readyWard;
   boss.readyWard = null;
   boss.wardBreak = .65;
   boss.time = 1;
   player.inv = Math.max(player.inv, 1.1);
-  const soft = quietCombat();
-  combatEvent("wardImpact", boss.x, boss.y, soft ? 1.25 : stage.tail, {id, dir, height:boss.height, half:boss.half});
-  playEffect(skillSounds[id].impact, soft ? .54 : 1.25);
-  if (!soft) playEffect("phase", .54);
-  hitFoe(boss, Math.ceil((boss.hp - studyFloor(boss)) * .22), id, dir, true);
-  if (!soft) {
-    shake = Math.max(shake, stage.shake);
-    contactPause = Math.max(contactPause, stage.pause);
+  const quiet = quietCombat();
+  playEffect(skillSounds[id].impact, quiet ? .54 : 1.25);
+  if (!quiet) playEffect("phase", .54);
+  hitFoe(boss, Math.ceil((boss.hp - studyFloor(boss)) * .22), id, direction, true);
+  if (!quiet) {
+    shake = stage.shake;
+    cast.freeze = stage.pause;
   }
-  notify("보호막 파괴 · 지금 공격하세요!");
   statusBars();
   save();
+}
+
+function stepWardCinematic(dt) {
+  const cast = wardCinematic;
+  if (cast.freeze > 0) {
+    cast.freeze -= dt;
+    return;
+  }
+  const previous = cast.elapsed;
+  cast.elapsed = Math.min(cast.end, previous + dt);
+  clock += dt;
+  player.castTime = Math.max(0, .42 - cast.elapsed);
+  shake = Math.max(0, shake - dt * 21);
+  if (previous < cast.launch && cast.elapsed >= cast.launch) playEffect(skillSounds[cast.id].cast);
+  if (previous < cast.stage.impact && cast.elapsed >= cast.stage.impact) resolveWardImpact(cast);
+  if (cast.elapsed > cast.stage.impact) cast.boss.wardBreak = Math.max(0, .65 - (cast.elapsed - cast.stage.impact));
+
+  if (!quietCombat()) {
+    const left = wardCameraTarget(cast);
+    const view = W / wardZoom(cast);
+    const margin = (W - view) / 2;
+    cameraFollowX = view >= worldWidth ? (worldWidth - W) / 2
+      : clamp(cameraFollowX + (left - cameraFollowX) * (1 - Math.exp(-dt * 10)), -margin, worldWidth - W + margin);
+  }
+  if (cast.elapsed >= cast.end) {
+    wardCinematic = null;
+    player.castTime = 0;
+    battleRate = 1;
+    if (!cast.boss.dying) notify("보호막 파괴 · 지금 공격하세요!");
+    statusBars();
+  }
 }

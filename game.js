@@ -118,7 +118,7 @@ assets.classrooms.src = classroomAtlasURL;
 assets.combat = new Image();
 assets.combat.src = "assets/combat/effects.webp";
 for (const [name, file] of Object.entries({
-  wardMotionA: "finishers-a", wardMotionB: "finishers-b", bossMotion: "boss-attacks", cutInMotion: "cut-in-strips",
+  wardMotionA: "finishers-a", wardMotionB: "finishers-b", bossMotion: "boss-attacks",
 })) {
   assets[name] = new Image();
   assets[name].src = `assets/combat/${file}.webp`;
@@ -360,7 +360,7 @@ function statusBars() {
   const trial = b?.plan?.trial;
   const readings = trial && (trial.phase === "prepare" || trial.phase === "armed");
   const readout = readings ? "\n" + trial.stations.map(station => station.name + " " + station.label).join("  /  ") : "";
-  const warning = !b || b.dying ? "" : wardPrimed(b) ? "정답 · 필살기로 보호막을 깨세요"
+  const warning = wardCinematic || !b || b.dying ? "" : wardPrimed(b) ? "정답 · 필살기로 보호막을 깨세요"
     : trial ? scienceWarning(trial) + readout
     : b.warn > 0 ? b.plan.move.name + " · " + b.plan.move.hint
     : wardClosed(b) ? (b.studyRetry > 0 ? "보호막 유지 · 다음 기회까지 회피하세요" : "보호막 분석 중")
@@ -1048,7 +1048,7 @@ function classroomPanels() {
 const classroomArtRow = () => Math.max(0, scene.floor - 3);
 function setScene() {
   contactPause = 0;
-  advanceScholarCutIn(Infinity);
+  wardCinematic = null;
   battleRate = 1;
   worldWidth = mapWidths[scene.type];
   beginCourse();
@@ -1267,7 +1267,7 @@ function spark(x, y, color, num = 10) {
     });
 }
 function attack() {
-  if (player.attackCD > 0 || modal || foes.some(e => e.boss && (e.dying || wardClosed(e)))) return;
+  if (wardCinematic || player.attackCD > 0 || modal || foes.some(e => e.boss && (e.dying || wardClosed(e)))) return;
   player.attackCD = 0.34;
   player.swing = 0.2;
   combatEvent("slash", player.x, player.y - 29, .24, { dir: player.face });
@@ -1282,7 +1282,7 @@ function attack() {
       hitFoe(e, 16);
 }
 function cast(slot) {
-  if (modal || foes.some(e => e.boss && (e.dying || wardClosed(e)))) return;
+  if (wardCinematic || modal || foes.some(e => e.boss && (e.dying || wardClosed(e)))) return;
   let id = progress.slots[slot];
   if (id == null) { showEquip(slot); return; }
   if (cool[id] > 0) {
@@ -1376,16 +1376,15 @@ function cast(slot) {
   statusBars();
 }
 function step(dt) {
-  advanceScholarCutIn(dt);
   if (modal && modal !== "ward") return;
+  if (wardCinematic) { stepWardCinematic(dt); return; }
   const primed = foes.find(wardPrimed);
-  if (primed) advanceWardCast(primed, dt);
   if (modal === "ward") updateWardTimer(dt);
   else {
     const ward = foes.find(wardClosed);
     if (ward && !wardPrimed(ward)) {
       ward.studyRetry = Math.max(0, ward.studyRetry - dt);
-      if (!ward.studyRetry && !cutInRemaining) challengeWard(ward);
+      if (!ward.studyRetry) challengeWard(ward);
     }
   }
   const reading = modal === "ward" || Boolean(primed && wardPrimed(primed));
@@ -1600,7 +1599,7 @@ function press(code, repeat = false) {
       $("continue").click();
     return;
   }
-  if (repeat) return;
+  if (repeat || (wardCinematic && code !== "Escape")) return;
   keys.add(code);
   if (code === "Escape") menu();
   if (code === "KeyK") showEquip();

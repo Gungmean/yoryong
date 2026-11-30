@@ -6,16 +6,18 @@
     <meta name="theme-color" content="#172c59">
     <title>요룡이의 과학 모험 · 부광고등학교</title>
     <link rel="icon" href="assets/hero.png">
-    <link rel="stylesheet" href="style.css?v=science-trials">
+    <link rel="stylesheet" href="style.css?v=scholar-sequence">
   </head>
   <body>
     <main id="shell">
       <h1 class="sr-only">요룡이의 과학 모험</h1>
       <section id="stage" aria-label="모험 필드">
         <div id="field-frame">
-          <canvas id="map-depth" hidden aria-hidden="true"></canvas>
-          <canvas id="world" tabindex="0" aria-label="요룡이 모험 필드"></canvas>
-          <canvas id="field-lettering" aria-hidden="true"></canvas>
+          <div id="field-lens">
+            <canvas id="map-depth" hidden aria-hidden="true"></canvas>
+            <canvas id="world" tabindex="0" aria-label="요룡이 모험 필드"></canvas>
+            <canvas id="field-lettering" aria-hidden="true"></canvas>
+          </div>
         </div>
         <div id="scene-shade" aria-hidden="true"></div>
         <div id="scene-arrival" role="status" aria-live="polite" aria-atomic="true">
@@ -59,22 +61,10 @@
         <button id="scholar-ultimate" aria-keyshortcuts="F" hidden>
           <kbd>F</kbd><span><small>필살기로 보호막 파괴</small><strong id="ultimate-name"></strong></span>
         </button>
-        <div id="scholar-cut-in" aria-hidden="true" hidden>
-          <div class="cut-in-shade"></div>
-          <div class="cut-in-sweep">
-            <div class="cut-in-band">
-              <div class="cut-in-engraving"><img src="assets/ui/scholar-cut-in.png?v=technique-cutin" alt=""></div>
-            </div>
-            <canvas id="cut-in-bolts"></canvas>
-            <div class="cut-in-credit">
-              <div class="cut-in-type">
-                <small id="cut-in-scholar"></small><strong id="cut-in-skill"></strong>
-                <canvas id="cut-in-lettering" hidden></canvas>
-              </div>
-              <img id="cut-in-portrait" src="assets/portraits/scholar0.png" alt="">
-            </div>
-          </div>
+        <div id="ward-speech" aria-live="polite" hidden>
+          <strong id="ward-speaker"></strong><span id="ward-line"></span>
         </div>
+        <strong id="ward-title" hidden></strong>
         <aside id="practice" aria-label="조작 연습" hidden><span id="practice-task" role="status"></span><button id="practice-skip">건너뛰기</button></aside>
       </section>
       <section class="dock" aria-label="캐릭터 상태와 조작">
@@ -114,7 +104,7 @@
     <audio id="battle-music" preload="none" loop></audio>
     <script src="data.js?v=science-trials"></script>
     <script src="science-lessons.js?v=science-attacks"></script>
-    <script src="study-game.js?v=battle-sprites"></script>
+    <script src="study-game.js?v=scholar-sequence"></script>
     <script src="assets/world/classrooms.js"></script>
     <script src="icons.js"></script>
     <script src="actor-sheets.js?v=field-pixels"></script>
@@ -127,7 +117,7 @@
     <script src="science-patterns.js?v=science-trials"></script>
     <script src="bosses.js?v=science-trials"></script>
     <script src="victory.js?v=polish"></script>
-    <script src="game.js?v=science-trials"></script>
+    <script src="game.js?v=scholar-sequence"></script>
     <script src="assets/world/atlas.js"></script>
     <script src="assets/world/school-rooms.js"></script>
     <script src="assets/world/fixtures.js"></script>
@@ -137,8 +127,8 @@
     <script src="vendor/three-r187.min.js"></script>
     <script src="map3d.js?v=field-pixels"></script>
     <script src="science-fx.js?v=science-trials"></script>
-    <script src="combat-fx.js?v=science-trials"></script>
-    <script src="ultimate-fx.js?v=battle-sprites"></script>
-    <script src="render.js?v=science-trials"></script>
+    <script src="combat-fx.js?v=scholar-sequence"></script>
+    <script src="ultimate-fx.js?v=scholar-sequence"></script>
+    <script src="render.js?v=scholar-sequence"></script>
   </body>
 </html>

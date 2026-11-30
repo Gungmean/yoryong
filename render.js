@@ -216,7 +216,7 @@ function resize() {
   inkScaleX = lettering.width / W;
   inkScaleY = lettering.height / H;
   g.imageSmoothingEnabled = false;
-  cameraFollowX = cameraTarget();
+  cameraFollowX = wardCinematic && !quietCombat() ? wardCameraTarget(wardCinematic) : cameraTarget();
   cam = snapX(cameraFollowX);
 }
 new ResizeObserver(resize).observe(fieldFrame);
@@ -501,6 +501,14 @@ function character() {
         : Math.sin(clock * 2) * 0.9;
   shadow(x, (courseRun?.support?.y ?? GROUND) + 1, clamp(16 - (GROUND - p.y) / 10, 7, 16));
   const frame = heroFrame(p);
+  if (wardCinematic) {
+    const remaining = wardCinematic.end - wardCinematic.elapsed;
+    g.save();
+    g.globalAlpha *= .35 + .65 * (1 - wardEase(remaining / .56));
+    drawActor("hero", frame, x, p.y - bob, 60, f);
+    g.restore();
+    return;
+  }
   if (p.dash > 0) {
     const dashFrame = Math.min(7, Math.floor((1 - p.dash / .19) * 8));
     if (p.grounded) spellClip("dust", 1 - p.dash / .19, x - p.face * 28, p.y, .68, .76, f);
@@ -796,7 +804,8 @@ function revealArrival() {
 
 function render() {
   if (holdDepartureFrame()) return;
-  const defeated = foes.find(e => e.boss && e.dying);
+  const cinematic = wardCinematic;
+  const defeated = !cinematic && foes.find(e => e.boss && e.dying);
   const stage = $("stage");
   if (stage.hasAttribute("data-fanfare") !== !!defeated) stage.toggleAttribute("data-fanfare", !!defeated);
   const wider = !!defeated && !quietCombat() && stage.clientWidth * H / Math.max(1, stage.clientHeight) < 310;
@@ -830,21 +839,21 @@ function render() {
     if (x > -85 && x < W + 85) label(subjects[scene.subject].room, x, 91, "#e9e4ca", "#485953", 9);
   }
   if (defeated) drawBossClearBack(defeated);
-  drawWardTechniqueBack();
-  drawCombatGround();
+  drawWardTechniqueBack(cinematic);
+  if (!cinematic) drawCombatGround();
   drawScienceBack();
   monsters();
   chooseQuestLeg();
-  friendlyEffects();
+  if (!cinematic) friendlyEffects();
   character();
-  drawWardTechniques();
+  drawWardActor(cinematic);
+  drawWardTechniques(cinematic);
   threatEffects();
   if (defeated) drawBossClearFront(defeated);
-  drawQuestArrow(player.x - cam);
+  if (!cinematic) drawQuestArrow(player.x - cam);
   g.restore();
   ink.restore();
-  drawCutInLightning();
-  drawCutInLettering();
+  if (cinematic || stage.hasAttribute("data-ward-cinematic")) drawWardPresentation(cinematic);
   if (!$("mapview").hidden) miniMap();
   revealArrival();
 }

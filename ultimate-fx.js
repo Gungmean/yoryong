@@ -1,141 +1,162 @@
 "use strict";
 
-const techniqueInk = [
-  ["#802d29", "#ff7040", "#ffe3a0"], ["#244471", "#57cfff", "#e3fbff"],
-  ["#6d4b25", "#ffbd4c", "#fff0b4"], ["#4a3879", "#bca0ff", "#f7dbff"],
-  ["#295544", "#8be26c", "#eaffb3"], ["#7c4528", "#ffa957", "#fff1a0"],
-  ["#654331", "#ff9853", "#ffdf99"], ["#7b3d4a", "#ffc365", "#fff2c5"],
-];
-const techniqueShade = ["#401822", "#102647", "#3c291b", "#2d204c", "#1c3a32", "#3c2a20", "#362129", "#372438"];
-const cutInBeds = ["#301c25", "#172943", "#32261a", "#2c2045", "#183323", "#38221a", "#352620", "#382128"];
+const wardColors = ["#ffab72", "#8adaff", "#ffd48e", "#d6b6ff", "#bde889", "#ffcb78", "#ffa86f", "#ffd27d"];
+const wardShades = ["#502229", "#152644", "#38291d", "#30214a", "#213c2d", "#41291e", "#422a26", "#3d2940"];
+const wardOriginY = .72;
+const wardLens = $("field-lens");
+const wardSpeech = $("ward-speech");
+const wardTitle = $("ward-title");
 
-function drawWardTechniqueBack() {
-  if (quietCombat()) return;
-  const cast = foes.find(e => e.wardCast)?.wardCast;
-  const impact = effects.find(fx => fx.type === "wardImpact");
-  if (!cast && !impact) return;
-  const opacity = cast ? Math.min(.23, cast.elapsed * .9) : .22 * impact.life / impact.max;
+function wardEase(t) {
+  t = clamp(t, 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+function wardActorPose(cast, time = cast.elapsed) {
+  const {stage, launch, direction, spawn, stride} = cast;
+  const t = clamp(time / launch, 0, 1);
+  const i = stage.poses.findIndex(pose => pose[0] >= t);
+  const [end, advance, lift, frame] = stage.poses[i];
+  const [start, from, height, fromFrame] = stage.poses[Math.max(0, i - 1)];
+  const weight = end === start ? 1 : wardEase((t - start) / (end - start));
+  const land = wardEase((time - launch) / .32);
+  const quiet = quietCombat();
+  return {
+    x: spawn + direction * stride * (from + (advance - from) * weight),
+    y: GROUND - (quiet ? 0 : (height + (lift - height) * weight) * (1 - land)),
+    frame: time > launch + .07 ? (land > .9 ? 2 : 7) : weight < .55 ? fromFrame : frame,
+  };
+}
+
+function wardEffectPose(cast, time = cast.elapsed) {
+  const {stage, direction, launch, boss} = cast;
+  const source = wardActorPose(cast, launch);
+  const t = clamp((time - launch) / stage.flight, 0, 1);
+  const advance = t ** 1.16;
+  const x = clamp(source.x + 26 * direction, 14, worldWidth - 14);
+  const y = source.y - 43;
+  const arc = quietCombat() ? 0 : Math.sin(t * Math.PI) * stage.rise;
+  return {x:x + (boss.x - x) * advance, y:y + (boss.y - stage.aim - y) * advance - arc, t};
+}
+
+function wardZoom(cast) {
+  if (quietCombat()) return 1;
+  const width = clamp((W - 165) / 435, .06, 1);
+  const enter = wardEase(cast.elapsed / .48);
+  const handoff = wardEase((cast.elapsed - cast.launch) / cast.stage.flight);
+  const exit = wardEase((cast.elapsed - cast.stage.impact - .43) / (cast.stage.tail - .43));
+  return 1 + width * enter * (1 - exit) * (.34 - .14 * handoff);
+}
+
+function wardCameraTarget(cast) {
+  const actor = wardActorPose(cast);
+  const effect = wardEffectPose(cast);
+  const handoff = wardEase((cast.elapsed - cast.launch + .05) / (cast.stage.flight * .83));
+  const focus = actor.x + (effect.x - actor.x) * handoff + cast.direction * (13 + 12 * handoff);
+  const back = wardEase((cast.elapsed - cast.stage.impact - .63) / (cast.stage.tail - .63));
+  const target = focus - W / 2;
+  return target + (cameraTarget() - target) * back;
+}
+
+function setWardDialogue(cast) {
+  $("ward-speaker").textContent = scholars[cast.id][0];
+  $("ward-line").textContent = cast.stage.line;
+  wardTitle.textContent = wardTechniques[cast.id];
+  const color = wardColors[cast.id];
+  wardSpeech.style.setProperty("--ward-accent", color);
+  wardTitle.style.setProperty("--ward-accent", color);
+}
+
+function drawWardPresentation(cast) {
+  $("stage").toggleAttribute("data-ward-cinematic", Boolean(cast));
+  if (!cast) {
+    if (wardLens.style.transform) wardLens.style.transform = "";
+    wardSpeech.hidden = wardTitle.hidden = true;
+    return;
+  }
+  const zoom = wardZoom(cast);
+  wardLens.style.transform = zoom === 1 ? "" : "scale(" + zoom.toFixed(4) + ")";
+  const actor = wardActorPose(cast);
+  wardSpeech.hidden = cast.elapsed < .26 || cast.elapsed >= cast.launch + .09;
+  wardTitle.hidden = cast.elapsed < cast.launch + .10 || cast.elapsed > cast.stage.impact + .73;
+  if (!wardSpeech.hidden) {
+    const x = .5 + ((actor.x - cam) / W - .5) * zoom;
+    const y = wardOriginY + ((actor.y - 78) / H - wardOriginY) * zoom;
+    wardSpeech.style.setProperty("--ward-x", (100 * x).toFixed(2) + "%");
+    wardSpeech.style.setProperty("--ward-y", (100 * y).toFixed(2) + "%");
+  }
+}
+
+function drawWardTechniqueBack(cast) {
+  if (!cast || quietCombat()) return;
+  const opacity = wardEase(cast.elapsed / .5) * .29 * (1 - wardEase((cast.elapsed - cast.stage.impact - .40) / (cast.stage.tail - .40)));
   g.save();
   g.globalAlpha *= opacity;
-  r(-18, 0, W + 36, H, techniqueShade[(cast ?? impact).id]);
+  r(-18, 0, W + 36, H, wardShades[cast.id]);
   g.restore();
 }
 
-function drawWardSprite(id, x, y, height, dir, progress, impact) {
+function drawWardSprite(id, x, y, height, dir, progress, impact, opacity = 1) {
   const width = 240, cellHeight = 128, frames = 12;
   const sheet = id < 4 ? assets.wardMotionA : assets.wardMotionB;
-  if (!sheet.naturalWidth) return;
+  if (!sheet.naturalWidth || opacity <= 0) return;
   const quiet = quietCombat();
   const frame = quiet ? (impact ? 3 : 9) : Math.min(frames - 1, Math.floor(progress * frames));
   const row = (id % 4) * 2 + Number(impact);
   const scale = clamp(2.02 * height / 170, 1.83, 2.32);
   g.save();
-  if (quiet) g.globalAlpha *= impact ? .73 * (1 - progress) : .65;
+  g.globalAlpha *= opacity * (quiet ? (impact ? .73 * (1 - progress) : .65) : 1);
   drawFieldCell(sheet, frame * width, row * cellHeight, width, cellHeight,
     width / 2, 116, x, y, scale, scale, dir < 0);
   g.restore();
 }
 
-function drawWardTechniques() {
-  for (const boss of foes) {
-    const cast = boss.wardCast;
-    if (!cast) continue;
-    drawWardSprite(cast.id, boss.x - cam, boss.y, boss.height, cast.dir, cast.elapsed / wardChoreography[cast.id].impact, false);
+function drawWardActor(cast) {
+  if (!cast) return;
+  const actor = wardActorPose(cast);
+  const {id, direction, elapsed, stage} = cast;
+  const fade = wardEase(elapsed / .28) * (1 - wardEase((elapsed - stage.impact + .22) / .87));
+  if (fade <= 0) return;
+  const quiet = quietCombat(), flip = direction < 0;
+  if (elapsed < 1.04) {
+    const birth = elapsed / 1.04;
+    spellClip(disciplineSeals[id >> 1], birth, cast.spawn - cam, GROUND, .97, (1 - birth) * .94, flip);
   }
-  for (const fx of effects) {
-    if (fx.type !== "wardImpact") continue;
-    drawWardSprite(fx.id, fx.x - cam, fx.y, fx.height, fx.dir, 1 - fx.life / fx.max, true);
+  if (!quiet && elapsed > .42 && elapsed < cast.launch + .14) {
+    g.save();
+    for (const lag of [.15, .09]) {
+      const trail = wardActorPose(cast, elapsed - lag);
+      if (Math.abs(trail.x - actor.x) + Math.abs(trail.y - actor.y) < 5) continue;
+      g.globalAlpha = fade * (lag > .1 ? .14 : .24);
+      drawActor("scholar" + id, trail.frame, trail.x - cam, trail.y, 72, flip);
+    }
+    g.restore();
   }
+  g.save();
+  g.globalAlpha *= fade;
+  shadow(actor.x - cam, GROUND + 1, clamp(21 - (GROUND - actor.y) / 6, 8, 21));
+  drawActor("scholar" + id, actor.frame, actor.x - cam, actor.y, 72, flip);
+  g.restore();
 }
 
-const cutInBolts = $("cut-in-bolts");
-const cutInBand = document.querySelector(".cut-in-band");
-const cutInInk = cutInBolts.getContext("2d");
-
-function drawCutInLightning() {
-  if (!cutInRemaining) return;
-  const cutIn = $("scholar-cut-in");
-  const boundsWidth = cutIn.clientWidth;
-  if (!boundsWidth) return;
-  const tilt = clamp(boundsWidth * .145, 28, 196);
-  const tiltValue = tilt + "px";
-  if (cutIn.style.getPropertyValue("--cut-in-tilt") !== tiltValue) cutIn.style.setProperty("--cut-in-tilt", tiltValue);
-  const px = boundsWidth < 600 ? 2 : 3;
-  const width = Math.ceil(boundsWidth / px), height = Math.ceil(cutInBolts.clientHeight / px);
-  if (cutInBolts.width !== width) cutInBolts.width = width;
-  if (cutInBolts.height !== height) cutInBolts.height = height;
-  cutInInk.clearRect(0, 0, width, height);
-  if (!assets.cutInMotion.naturalWidth) return;
-  const slant = tilt / px;
-  const pad = (cutInBolts.clientHeight - cutInBand.clientHeight) / (2 * px);
-  const scale = (height - slant - pad * 2) / 58;
-  if (scale <= 0) return;
-  const quiet = quietCombat();
-  const id = Number(cutIn.dataset.technique);
-  const frame = quiet ? 3 : Math.min(7, Math.floor((1 - cutInRemaining / .94) * 8));
-  cutInInk.save();
-  cutInInk.imageSmoothingEnabled = false;
-  cutInInk.globalAlpha = quiet ? .68 : 1;
-  cutInInk.transform(1, -slant / width, 0, 1, 0, slant);
-  cutInInk.drawImage(assets.cutInMotion, frame * 320, id * 108, 320, 108, 0, pad - 25 * scale, width, 108 * scale);
-  cutInInk.restore();
-}
-
-const cutInLettering = $("cut-in-lettering");
-const cutInType = cutInLettering.parentElement;
-const cutInTitle = $("cut-in-skill");
-const cutInScholar = $("cut-in-scholar");
-let cutInLetteringKey = "";
-
-function drawCutInLettering() {
-  if (!cutInRemaining || !document.fonts.check("12px Galmuri")) return;
-  const title = cutInTitle.textContent, scholar = cutInScholar.textContent;
-  const available = cutInType.clientWidth;
-  if (!available) return;
-  const color = $("scholar-cut-in").style.getPropertyValue("--cut-in-color");
-  const face = $("scholar-cut-in").style.getPropertyValue("--cut-in-face");
-  const bandDepth = cutInBand.clientHeight - (parseFloat($("scholar-cut-in").style.getPropertyValue("--cut-in-tilt")) || 0);
-  const key = [title, scholar, available, bandDepth, color, face].join("|");
-  if (cutInLetteringKey === key) return;
-  cutInLetteringKey = key;
-
-  const wholeTitle = pixelLettering(title, face);
-  const words = title.split(" ");
-  const titleLines = wholeTitle.width * 2 + 5 > available && words.length > 1
-    ? [words.slice(0, Math.ceil(words.length / 2)).join(" "), words.slice(Math.ceil(words.length / 2)).join(" ")]
-    : [title];
-  const glyphs = titleLines.map(line => pixelLettering(line, face));
-  const largest = Math.max(...glyphs.map(run => run.width));
-  const headlineDots = Math.max(1, Math.min(5, Math.floor(bandDepth / 31), Math.floor((available - 5) / largest)));
-  const caption = pixelLettering(scholar, color);
-  const captionDots = available >= 245 && caption.width * 2 + 16 <= available ? 2 : 1;
-  const titleGap = 5;
-  const headerHeight = caption.height * captionDots;
-  cutInLettering.width = Math.max(largest * headlineDots + 4, caption.width * captionDots + 4);
-  cutInLettering.height = headerHeight + titleGap + glyphs.reduce((sum, run) => sum + run.height * headlineDots + 3, 0) + 2;
-  const ctx = cutInLettering.getContext("2d");
-  ctx.imageSmoothingEnabled = false;
-
-  const captionWidth = caption.width * captionDots;
-  ctx.drawImage(caption, 0, 0, captionWidth, headerHeight);
-  ctx.fillStyle = color;
-  const trimWidth = Math.max(0, Math.min(46, cutInLettering.width - captionWidth - 11));
-  if (trimWidth > 4) {
-    ctx.globalAlpha = .65;
-    ctx.fillRect(captionWidth + 9, Math.floor(headerHeight / 2), trimWidth, captionDots);
-    ctx.globalAlpha = 1;
+function drawWardTechniques(cast) {
+  if (!cast) return;
+  const {id, direction, boss, elapsed, stage, launch} = cast;
+  if (elapsed >= stage.impact) {
+    drawWardSprite(id, boss.x - cam, boss.y, boss.height, direction, (elapsed - stage.impact) / stage.tail, true);
+    return;
   }
-  let y = headerHeight + titleGap;
-  const weight = Math.max(1, Math.floor(headlineDots / 2));
-  for (const [index, run] of glyphs.entries()) {
-    const width = run.width * headlineDots, height = run.height * headlineDots;
-    ctx.drawImage(pixelLettering(titleLines[index], "#101b2b"), 2, y + 3, width, height);
-    ctx.globalAlpha = .47;
-    ctx.drawImage(pixelLettering(titleLines[index], color), 0, y + 2, width, height);
-    ctx.globalAlpha = 1;
-    ctx.drawImage(run, weight, y, width, height);
-    ctx.drawImage(run, 0, y, width, height);
-    y += height + 3;
+  if (elapsed < launch) return;
+  const effect = wardEffectPose(cast);
+  const flip = direction < 0;
+  const finish = wardEase((effect.t - .34) / .66);
+  if (!quietCombat()) {
+    for (const lag of [.16, .11, .055]) {
+      if (elapsed - lag < launch) continue;
+      const echo = wardEffectPose(cast, elapsed - lag);
+      combatSprite(id, Math.floor(elapsed * 18), echo.x - cam, echo.y, .57 - lag * 1.43, flip, .56 - lag * 1.6);
+    }
   }
-  cutInLettering.hidden = false;
+  combatSprite(id, Math.floor(elapsed * 18), effect.x - cam, effect.y, .59 + effect.t * .29, flip, 1 - finish * .23);
+  drawWardSprite(id, effect.x - cam, boss.y, boss.height, direction, effect.t, false, finish * .90);
 }

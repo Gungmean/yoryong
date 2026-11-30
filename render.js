@@ -824,7 +824,7 @@ function render() {
   g.imageSmoothingEnabled = false;
   g.clearRect(0, 0, W, H);
   g.save();
-  const offset = !quietCombat() && shake > 0.5 ? Math.round(Math.sin(clock * 93) * Math.min(shake, 5)) : 0;
+  const offset = !quietCombat() && shake > 0.5 ? Math.round(Math.sin(clock * 93) * Math.min(shake, cinematic ? 9 : 5)) : 0;
   const depth = typeof campusWorld !== "undefined" && campusWorld.draw(offset);
   if (offset) {
     g.translate(offset, 0);

@@ -3,6 +3,7 @@
 const wardColors = ["#ffab72", "#8adaff", "#ffd48e", "#d6b6ff", "#bde889", "#ffcb78", "#ffa86f", "#ffd27d"];
 const wardShades = ["#502229", "#152644", "#38291d", "#30214a", "#213c2d", "#41291e", "#422a26", "#3d2940"];
 const wardOriginY = .72;
+const wardAccentRows = {arrival:0, flight:1, wave:2, shatter:3};
 const wardLens = $("field-lens");
 const wardSpeech = $("ward-speech");
 const wardTitle = $("ward-title");
@@ -45,7 +46,9 @@ function wardZoom(cast) {
   const enter = wardEase(cast.elapsed / .48);
   const handoff = wardEase((cast.elapsed - cast.launch) / cast.stage.flight);
   const exit = wardEase((cast.elapsed - cast.stage.impact - .43) / (cast.stage.tail - .43));
-  return 1 + width * enter * (1 - exit) * (.34 - .14 * handoff);
+  const impact = cast.elapsed - cast.stage.impact;
+  const kick = impact < 0 ? 0 : .078 * (1 - wardEase(impact / .25));
+  return 1 + width * (enter * (1 - exit) * (.34 - .14 * handoff) + kick);
 }
 
 function wardCameraTarget(cast) {
@@ -87,13 +90,49 @@ function drawWardPresentation(cast) {
   }
 }
 
+function wardAccent(id, name, progress, x, y, scaleX, scaleY, alpha, flip = false) {
+  const sheet = assets.wardAccents, width = 160, height = 128;
+  const screenX = x - cam, half = width / 2 * scaleX;
+  if (!sheet.naturalWidth || alpha <= 0 || screenX + half < 0 || screenX - half > W) return;
+  const frame = Math.min(7, Math.floor(clamp(progress, 0, 1) * 8));
+  g.save();
+  g.globalAlpha *= alpha;
+  drawFieldCell(sheet, frame * width, (id * 4 + wardAccentRows[name]) * height, width, height,
+    80, 94, screenX, y, scaleX, scaleY, flip);
+  g.restore();
+}
+
 function drawWardTechniqueBack(cast) {
   if (!cast || quietCombat()) return;
-  const opacity = wardEase(cast.elapsed / .5) * .29 * (1 - wardEase((cast.elapsed - cast.stage.impact - .40) / (cast.stage.tail - .40)));
+  const {id, elapsed, stage, boss, spawn, launch} = cast;
+  const age = elapsed - stage.impact;
+  const opacity = wardEase(elapsed / .5) * .42 * (1 - wardEase((age - .40) / (stage.tail - .40)));
   g.save();
   g.globalAlpha *= opacity;
-  r(-18, 0, W + 36, H, wardShades[cast.id]);
+  r(-18, 0, W + 36, H, wardShades[id]);
+  if (age >= 0 && age < .24) {
+    g.globalAlpha = .14 * (1 - wardEase(age / .24));
+    r(-18, 0, W + 36, H, wardColors[id]);
+  }
   g.restore();
+  if (elapsed < 1.18) {
+    const t = elapsed / 1.18;
+    wardAccent(id, "arrival", t, spawn, GROUND, 1.62, 1.16, (1 - t) * .86);
+  }
+  if (elapsed > .54 && elapsed < launch + .18) {
+    const actor = wardActorPose(cast);
+    const buildup = wardEase((elapsed - .54) / .44);
+    const fade = 1 - wardEase((elapsed - launch) / .18);
+    wardAccent(id, "arrival", (elapsed * .9) % 1, actor.x, GROUND, 1.04, .70, buildup * fade * .66);
+  }
+  if (age >= 0 && age < 1.08) {
+    const t = age / 1.08;
+    wardAccent(id, "wave", t, boss.x, boss.y - 2, 3.90, 1.22, (1 - t) ** .82);
+    if (age > .15) {
+      const echo = (age - .15) / .93;
+      wardAccent(id, "wave", echo, boss.x, boss.y + 4, 3.04, .74, (1 - echo) * .52);
+    }
+  }
 }
 
 function drawWardSprite(id, x, y, height, dir, progress, impact, opacity = 1) {
@@ -103,7 +142,8 @@ function drawWardSprite(id, x, y, height, dir, progress, impact, opacity = 1) {
   const quiet = quietCombat();
   const frame = quiet ? (impact ? 3 : 9) : Math.min(frames - 1, Math.floor(progress * frames));
   const row = (id % 4) * 2 + Number(impact);
-  const scale = clamp(2.02 * height / 170, 1.83, 2.32);
+  const scale = clamp(2.02 * height / 170, 1.83, 2.32) *
+    (!quiet && impact ? 1.08 + .13 * (1 - wardEase(progress / .36)) : 1);
   g.save();
   g.globalAlpha *= opacity * (quiet ? (impact ? .73 * (1 - progress) : .65) : 1);
   drawFieldCell(sheet, frame * width, row * cellHeight, width, cellHeight,
@@ -142,21 +182,39 @@ function drawWardActor(cast) {
 function drawWardTechniques(cast) {
   if (!cast) return;
   const {id, direction, boss, elapsed, stage, launch} = cast;
+  const quiet = quietCombat(), flip = direction < 0;
   if (elapsed >= stage.impact) {
-    drawWardSprite(id, boss.x - cam, boss.y, boss.height, direction, (elapsed - stage.impact) / stage.tail, true);
+    const age = elapsed - stage.impact;
+    drawWardSprite(id, boss.x - cam, boss.y, boss.height, direction, age / stage.tail, true);
+    if (!quiet && age < .80) {
+      const t = age / .80;
+      const scaleY = clamp(boss.height / 147, 1.16, 1.64);
+      wardAccent(id, "shatter", t, boss.x, boss.y - boss.height * .50 + 27 * scaleY,
+        1.52 + boss.half / 160, scaleY, Math.min(1, (1 - t) * 1.75), flip);
+    }
     return;
   }
-  if (elapsed < launch) return;
+  if (elapsed < launch) {
+    const buildup = wardEase((elapsed - launch + .52) / .52);
+    if (buildup > 0 && !quiet) {
+      const pose = wardActorPose(cast);
+      wardAccent(id, "flight", Math.min(1, buildup + .1), pose.x + direction * 20, pose.y - 36,
+        .44 + buildup * .32, .48 + buildup * .26, buildup * .72, flip);
+    }
+    return;
+  }
   const effect = wardEffectPose(cast);
-  const flip = direction < 0;
   const finish = wardEase((effect.t - .34) / .66);
-  if (!quietCombat()) {
-    for (const lag of [.16, .11, .055]) {
+  if (!quiet) {
+    for (const lag of [.22, .15, .08]) {
       if (elapsed - lag < launch) continue;
       const echo = wardEffectPose(cast, elapsed - lag);
-      combatSprite(id, Math.floor(elapsed * 18), echo.x - cam, echo.y, .57 - lag * 1.43, flip, .56 - lag * 1.6);
+      wardAccent(id, "flight", (elapsed * 4 + lag) % 1, echo.x, echo.y,
+        1.06 - lag * 1.7, .77 - lag * 1.37, .62 - lag * 1.62, flip);
     }
+    wardAccent(id, "flight", (elapsed * 5) % 1, effect.x, effect.y, 1.32, 1.03, .91, flip);
   }
-  combatSprite(id, Math.floor(elapsed * 18), effect.x - cam, effect.y, .59 + effect.t * .29, flip, 1 - finish * .23);
+  const size = (quiet ? .59 : .72) + effect.t * .29;
+  combatSprite(id, Math.floor(elapsed * 18), effect.x - cam, effect.y, size, flip, 1 - finish * .23);
   drawWardSprite(id, effect.x - cam, boss.y, boss.height, direction, effect.t, false, finish * .90);
 }

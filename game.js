@@ -118,7 +118,8 @@ assets.classrooms.src = classroomAtlasURL;
 assets.combat = new Image();
 assets.combat.src = "assets/combat/effects.webp";
 for (const [name, file] of Object.entries({
-  wardMotionA: "finishers-a", wardMotionB: "finishers-b", bossMotion: "boss-attacks",
+  wardMotionA: "finishers-a", wardMotionB: "finishers-b", wardAccents: "ward-cinematic",
+  bossMotion: "boss-attacks",
 })) {
   assets[name] = new Image();
   assets[name].src = `assets/combat/${file}.webp`;

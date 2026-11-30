@@ -764,19 +764,29 @@ kbd {
 }
 #stage[data-ward-cinematic] :is(.map-window, #quest, #toast) { visibility: hidden; }
 #ward-speech {
-  position: absolute; z-index: 2; pointer-events: none;
-  left: clamp(min(112px,34%),var(--ward-x,50%),max(calc(100% - 112px),66%));
-  top: max(78px,var(--ward-y,50%)); translate: -50% -100%;
-  width: max-content; max-width: min(224px,calc(100% - 24px));
-  padding: 7px 12px 8px; color: #fff3dc; background: #171d2bf2;
-  border-inline-start: 2px solid var(--ward-accent,#ffd483);
-  box-shadow: 0 2px 0 #0c1420a0;
-  font: 600 clamp(14px,1.6vw,18px)/1.35 var(--reading-font);
-  text-align: left; word-break: keep-all; overflow-wrap: break-word;
+  position: absolute; inset: auto 0 0; z-index: 2; pointer-events: none;
+  display: grid; justify-items: center; gap: 2px;
+  padding: clamp(16px,3vh,30px) max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom))
+    max(16px,env(safe-area-inset-left));
+  background: linear-gradient(to top,#100e18f7,#100e18d4 54%,#100e1800);
+  color: #fff3e2; text-align: center; word-break: keep-all; overflow-wrap: anywhere;
 }
-#ward-speech strong {
-  display: block; margin-bottom: 2px; color: var(--ward-accent,#ffd483);
-  font: normal clamp(11px,1.15vw,13px)/1.5 var(--pixel-font);
+#ward-speaker {
+  display: flex; align-items: center; gap: 9px; color: var(--ward-accent,#ffd483);
+  font: normal clamp(11px,1.15vw,14px)/1.35 var(--pixel-font);
+}
+#ward-speaker::before, #ward-speaker::after {
+  content: ""; width: clamp(12px,3vw,34px); height: 1px;
+  background: var(--ward-accent,#ffd483); opacity: .65;
+}
+#ward-line {
+  display: block; max-width: min(44ch,100%); text-wrap: balance;
+  font: 650 clamp(16px,2.2vw,25px)/1.3 var(--reading-font);
+  text-shadow: 0 1px 2px #090913;
+}
+@media (max-height: 440px) {
+  #ward-speech { padding-top: 12px; padding-bottom: max(8px,env(safe-area-inset-bottom)); }
+  #ward-line { font-size: clamp(15px,2.8vw,19px); }
 }
 #ward-title {
   position: absolute; z-index: 2; pointer-events: none;

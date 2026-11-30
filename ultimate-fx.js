@@ -2,7 +2,6 @@
 
 const wardColors = ["#ffab72", "#8adaff", "#ffd48e", "#d6b6ff", "#bde889", "#ffcb78", "#ffa86f", "#ffd27d"];
 const wardShades = ["#502229", "#152644", "#38291d", "#30214a", "#213c2d", "#41291e", "#422a26", "#3d2940"];
-const wardOriginY = .72;
 const wardAccentRows = {arrival:0, flight:1, wave:2, shatter:3};
 const wardLens = $("field-lens");
 const wardSpeech = $("ward-speech");
@@ -79,14 +78,12 @@ function drawWardPresentation(cast) {
   }
   const zoom = wardZoom(cast);
   wardLens.style.transform = zoom === 1 ? "" : "scale(" + zoom.toFixed(4) + ")";
-  const actor = wardActorPose(cast);
-  wardSpeech.hidden = cast.elapsed < .26 || cast.elapsed >= cast.launch + .09;
+  const impactAge = cast.elapsed - cast.stage.impact;
+  wardSpeech.hidden = cast.elapsed < .26 || impactAge >= .24;
   wardTitle.hidden = cast.elapsed < cast.launch + .10 || cast.elapsed > cast.stage.impact + .73;
   if (!wardSpeech.hidden) {
-    const x = .5 + ((actor.x - cam) / W - .5) * zoom;
-    const y = wardOriginY + ((actor.y - 78) / H - wardOriginY) * zoom;
-    wardSpeech.style.setProperty("--ward-x", (100 * x).toFixed(2) + "%");
-    wardSpeech.style.setProperty("--ward-y", (100 * y).toFixed(2) + "%");
+    const fade = wardEase((cast.elapsed - .24) / .18) * (1 - wardEase(impactAge / .24));
+    wardSpeech.style.opacity = quietCombat() ? "1" : fade.toFixed(3);
   }
 }
 

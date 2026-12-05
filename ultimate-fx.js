@@ -114,7 +114,7 @@ function drawWardTechniqueBack(cast) {
   g.restore();
   if (elapsed < 1.18) {
     const t = elapsed / 1.18;
-    wardAccent(id, "arrival", t, spawn, GROUND, 1.62, 1.16, (1 - t) * .86);
+    wardAccent(id, "arrival", t, spawn, GROUND, 2.16, 1.42, (1 - t) * .98);
   }
   if (elapsed > .54 && elapsed < launch + .18) {
     const actor = wardActorPose(cast);
@@ -124,10 +124,17 @@ function drawWardTechniqueBack(cast) {
   }
   if (age >= 0 && age < 1.08) {
     const t = age / 1.08;
-    wardAccent(id, "wave", t, boss.x, boss.y - 2, 3.90, 1.22, (1 - t) ** .82);
+    const element=id>>1;
+    const impactScale=[1.72,2.15,2.36,1.84][element];
+    spellClip("fieldSurge"+element,t,boss.x-cam,boss.y,impactScale,(1-t)**.62*.91,cast.direction<0);
+    wardAccent(id, "wave", t, boss.x, boss.y - 2, 5.80, 1.56, (1 - t) ** .68);
     if (age > .15) {
       const echo = (age - .15) / .93;
-      wardAccent(id, "wave", echo, boss.x, boss.y + 4, 3.04, .74, (1 - echo) * .52);
+      wardAccent(id, "wave", echo, boss.x, boss.y + 4, 4.32, .90, (1 - echo) * .71);
+    }
+    if (age > .29) {
+      const echo = (age - .29) / .79;
+      wardAccent(id,"wave",echo,boss.x,boss.y+8,3.47,.59,(1-echo)*.49);
     }
   }
 }
@@ -140,7 +147,7 @@ function drawWardSprite(id, x, y, height, dir, progress, impact, opacity = 1) {
   const frame = quiet ? (impact ? 3 : 9) : Math.min(frames - 1, Math.floor(progress * frames));
   const row = (id % 4) * 2 + Number(impact);
   const scale = clamp(2.02 * height / 170, 1.83, 2.32) *
-    (!quiet && impact ? 1.08 + .13 * (1 - wardEase(progress / .36)) : 1);
+    (!quiet && impact ? 1.05 + .25 * (1 - wardEase(progress / .36)) : 1);
   g.save();
   g.globalAlpha *= opacity * (quiet ? (impact ? .73 * (1 - progress) : .65) : 1);
   drawFieldCell(sheet, frame * width, row * cellHeight, width, cellHeight,
@@ -188,8 +195,8 @@ function drawWardTechniques(cast) {
       const t = age / .80;
       const scaleY = clamp(boss.height / 147, 1.16, 1.64);
       wardAccent(id, "shatter", t, boss.x, boss.y - boss.height * .50 + 27 * scaleY,
-        1.52 + boss.half / 160, scaleY, Math.min(1, (1 - t) * 1.75), flip);
-      if (age<.52) spellClip("fieldContact"+(id>>1),age/.52,boss.x-cam,boss.y-boss.height*.52,1.38,(1-age/.52)*.79,flip);
+        1.99 + boss.half / 150, scaleY*1.24, Math.min(1, (1 - t) * 2.1), flip);
+      if (age<.52) spellClip("fieldContact"+(id>>1),age/.52,boss.x-cam,boss.y-boss.height*.52,1.69,(1-age/.52)*.84,flip);
     }
     return;
   }
@@ -211,7 +218,7 @@ function drawWardTechniques(cast) {
       wardAccent(id, "flight", (elapsed * 4 + lag) % 1, echo.x, echo.y,
         1.06 - lag * 1.7, .77 - lag * 1.37, .62 - lag * 1.62, flip);
     }
-    wardAccent(id, "flight", (elapsed * 5) % 1, effect.x, effect.y, 1.32, 1.03, .91, flip);
+    wardAccent(id, "flight", (elapsed * 5) % 1, effect.x, effect.y, 1.74, 1.22, .98, flip);
   }
   const size = (quiet ? .59 : .72) + effect.t * .29;
   combatSprite(id, Math.floor(elapsed * 18), effect.x - cam, effect.y, size, flip, 1 - finish * .23);

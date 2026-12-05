@@ -94,7 +94,7 @@ function bossCharge(e) {
   const dir = e.plan.dir, size = e.height * (.24 + .20 * t);
   const x = e.x - cam + dir * e.half * .72, y = e.y - (id === 2 ? 24 : e.height * .46);
   if (!quietCombat() && t>.14)
-    spellClip("fieldCharge"+id,t,x-dir*14,y+24,e.kind === 4 ? 1.38 : 1.14,(t-.14)*.82,dir<0);
+    spellClip("fieldCharge"+id,t,x-dir*14,y+24,e.kind === 4 ? 1.92 : 1.48,(t-.14)*.96,dir<0);
   bossStamp(20 + (e.kind === 4 ? 4 : id), quietCombat() ? 3 : Math.floor(t * 8), x, y, size, size, dir < 0, .84);
 }
 
@@ -391,13 +391,20 @@ function drawCombatGround() {
       y = e.y,
       t = 1 - e.life / e.max;
     if (x < -260 || x > W + 260) continue;
-    if (e.type === "wave") groundWave(e, x, y, t);
+    if (e.type === "wave") {
+      if (!quietCombat()) spellClip("fieldSurge"+(e.id>>1),t,x,y,e.id===7 ? 1.68 : 1.18,.78*(1-t));
+      groundWave(e, x, y, t);
+    }
     if (e.type === "footfall" && !quietCombat()) spellClip("fieldStep",t,x,y,.31,(1-t)*.55,e.dir<0);
     if (e.type === "bossRelease") {
       const size = 64 * e.scale;
       bossStamp(25 + (e.rift ? 4 : e.id), quietCombat() ? 3 : Math.floor(t * 8), x + e.dir * 33,
         y - (e.id === 2 ? 20 : 51), size, size, e.dir < 0, Math.min(1, e.life * 6));
-      if (!quietCombat() && e.rift) spellClip("fieldRift",t,x,y,1.14,(1-t)*.68);
+      if (!quietCombat()) {
+        const common = e.rift ? 4 : e.id;
+        spellClip("fieldSurge"+common,t,x,y,(e.rift ? 1.70 : 1.28)*Math.min(1.25,e.scale),(1-t)*.89,e.dir<0);
+        if (e.rift) spellClip("fieldRift",t,x,y,1.48,(1-t)*.74);
+      }
     }
     if (e.type === "bossPhaseShift") {
       bossStamp(25 + e.kind, quietCombat() ? 3 : Math.floor(t * 8), x, y - e.height * .47,
@@ -441,7 +448,7 @@ function drawCombatGround() {
       const radius = (double ? 53 : heal ? 36 : land ? 42 : 29) * (0.34 + 0.66 * t);
       if (heal) spellClip("restore", t, player.x - cam, player.y, 1.22, Math.min(1, e.life * 7));
       if (land || e.type === "jump") spellClip(quietCombat() ? "dust" : "fieldStep",t,x,y,land ? .85 : .49,(1-t)*.77);
-      if (double) spellClip(quietCombat() ? "wings" : "fieldLeap",t,x,y-2,.71,(1-t)*.87);
+      if (double) spellClip(quietCombat() ? "wings" : "fieldLeap",t,x,y-2,quietCombat() ? .71 : 1.21,(1-t)*.94);
       g.save();
       g.globalAlpha = (1 - t) * 0.9;
       fxArc(x, y - (heal ? 30 * t : 0), radius, 3 + radius * 0.12, heal ? "#ffe58b" : "#b7f3ff");
@@ -484,6 +491,14 @@ function drawCombatShot(s) {
   if (x < -170 || x > W + 170) return;
   if (s.team) {
     if (s.mirror && drawMoonBolt(s, frame)) return;
+    if (!quietCombat()) {
+      for (const lag of [.18,.12,.06]) {
+        if (age<lag) continue;
+        const size=1.06-lag*3.1;
+        bossStamp(20+(s.rift ? 4 : s.id),frame-2,x-s.vx*lag,y-s.vy*lag,
+          s.rx*3*size,s.ry*3.6*size,s.vx<0,.61-lag*2.33);
+      }
+    }
     bossStamp(20 + (s.rift ? 4 : s.id), frame, x, y, s.rx * 3, s.ry * 3.6, s.vx < 0);
     return;
   }
@@ -523,14 +538,19 @@ function drawCombatAccent(e) {
   if (x < -180 || x > W + 180) return;
   if (e.type === "slash") {
     const reach = 69 + 22 * Math.sin(Math.PI * t);
-    spellClip(quietCombat() ? "talons" : "fieldSlash",t,x+e.dir*37,y-6,1.07,fade,e.dir<0);
+    if (quietCombat()) spellClip("talons",t,x+e.dir*37,y-6,1.07,fade,e.dir<0);
+    else {
+      spellClip("fieldSlash",t,x+e.dir*34,y-7,1.52,fade,e.dir<0);
+      const echo=clamp((t-.14)/.86,0,1);
+      if (echo>0) spellClip("fieldSlash",echo,x+e.dir*54,y+1,1.94,Math.sin(echo*Math.PI)*.58,e.dir<0);
+    }
     combatSprite(FX_CLAW, frame, x + e.dir * reach, y - 3, 1, e.dir < 0, fade);
   } else if (e.type === "impact" || e.type === "hurt" || e.type === "enemyImpact") {
     const hurt = e.type === "hurt",
       enemy = e.type === "enemyImpact";
     if (enemy) {
       bossStamp(25 + (e.rift ? 4 : e.id), frame, x, y, 72, 63, e.dir < 0, fade);
-      if (!quietCombat()) spellClip("fieldContact"+e.id,t,x,y,.84,fade*.79,e.dir<0);
+      if (!quietCombat()) spellClip("fieldContact"+e.id,t,x,y,1.29,fade*.88,e.dir<0);
       return;
     }
     const scale = hurt ? 0.68 : e.id >= 0 ? 0.89 : 0.71;
@@ -557,7 +577,7 @@ function drawCombatAccent(e) {
     }
     if (!quietCombat()) {
       const clip=hurt || e.id<0 ? "fieldHurt" : "fieldContact"+(e.id>>1);
-      spellClip(clip,t,x,y,scale,fade*.82,e.dir<0);
+      spellClip(clip,t,x,y,scale*1.49,fade*.90,e.dir<0);
     }
   } else if (e.type === "defeat") {
     combatSprite(FX_BURST, frame, x, y, .62, false, fade);

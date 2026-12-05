@@ -37,6 +37,13 @@ if (campus) {
     clip("fieldCharge"+i, "arcane/spell-charge", .12, 1.52, 12, {palette,seed:17+i});
     clip("fieldContact"+i, "impacts/crit-hit", .015, .83, 12, {palette,height:26,seed:20+i}, 0, -26);
   }
+  // Impact layers sit on the floor behind the sprites; the existing foreground
+  // art still marks the point of contact.
+  clip("fieldSurge0","lightning/thunderclap",.20,1.73,16,{palette:palettes.orbit,seed:40});
+  clip("fieldSurge1","arcane/mana-burst",.19,1.63,16,{palette:palettes.reaction,seed:41});
+  clip("fieldSurge2","nature/healing-bloom",.62,3.12,16,{palette:palettes.living,seed:42});
+  clip("fieldSurge3","impacts/ground-slam",.24,2.53,16,{palette:palettes.strata,reach:115,seed:43});
+  clip("fieldSurge4","shadow/dark-explosion",.72,3.10,16,{palette:palettes.reaction,seed:44});
 } else if (victory) {
   clip("victoryPhysics", "lightning/thunderclap", .20, 1.68, 24, { palette: palettes.orbit });
   clip("victoryChemistry", "arcane/mana-burst", .19, 1.62, 24, { palette: palettes.reaction });

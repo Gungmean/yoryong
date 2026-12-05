@@ -511,10 +511,14 @@ function character() {
     const dashFrame = Math.min(7, Math.floor((1 - p.dash / .19) * 8));
     if (p.grounded) spellClip("dust", 1 - p.dash / .19, x - p.face * 28, p.y, .68, .76, f);
     combatSprite(FX_DASH, dashFrame, x, p.y - 22, 1, f, reducedMotion.matches ? .55 : .93);
-    if (!quietCombat()) spellClip("fieldDash",1-p.dash/.19,x,p.y-24,.93,.88,f);
-    for (let i = 1; i <= (reducedMotion.matches ? 0 : 3); i++) {
+    if (!quietCombat()) {
+      const phase=1-p.dash/.19;
+      spellClip("fieldDash",phase,x,p.y-24,1.42,.92,f);
+      if (phase>.15) spellClip("fieldDash",phase-.15,x-p.face*31,p.y-15,1.07,.48,f);
+    }
+    for (let i = 1; i <= (quietCombat() ? 0 : 4); i++) {
       g.globalAlpha = 0.29 / i;
-      drawActor("hero", frame, x - p.face * (i * 13), p.y, 60, f);
+      drawActor("hero", frame, x - p.face * (i * 18), p.y, 60, f);
     }
     g.globalAlpha = 1;
   }

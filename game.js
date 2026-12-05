@@ -131,7 +131,7 @@ assets.spellFX.src = "assets/combat/pixelfx.webp";
 assets.victoryFX = new Image();
 assets.victoryFX.src = "assets/combat/victory-fx.webp";
 assets.campusFX = new Image();
-assets.campusFX.src = "assets/combat/campus-fx.webp";
+assets.campusFX.src = "assets/combat/campus-fx.webp?v=surge";
 assets.scienceFX = new Image();
 assets.scienceFX.src = "assets/combat/science-attacks.webp";
 let panelSince = 0;

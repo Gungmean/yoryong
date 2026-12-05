@@ -163,7 +163,7 @@ function drawCampusLight(cast) {
     const lit = cast.elapsed >= cast.launch ? wardEffectPose(cast) : wardActorPose(cast);
     const age = cast.elapsed - cast.stage.impact;
     const surge = age >= 0 ? Math.max(.2,1-age) : .64;
-    accents.push({x:lit.x,y:lit.y-(cast.elapsed<cast.launch ? 38 : 0),color:wardColors[cast.id],radius:138,strength:surge});
+    accents.push({x:lit.x,y:lit.y-(cast.elapsed<cast.launch ? 38 : 0),color:wardColors[cast.id],radius:198,strength:surge});
   } else {
     for (const e of foes) if (e.boss && e.warn>0) {
       accents.push({x:e.x,y:e.y-e.height*.53,color:bossSpriteColors[e.kind],radius:102,
@@ -177,7 +177,7 @@ function drawCampusLight(cast) {
       const hostile=fx.type==="enemyImpact"||fx.type==="bossRelease";
       accents.push({x:fx.x,y:fx.y-(fx.type==="bossRelease" ? 48 : 0),
         color:hostile ? bossSpriteColors[fx.rift ? 4 : fx.id] : (spellLight[fx.id] || "#ffe39b"),
-        radius:fx.type==="wave" ? 118 : 72,strength:Math.min(1,fx.life/fx.max)*.65});
+        radius:fx.type==="wave"||fx.type==="bossRelease" ? 157 : 97,strength:Math.min(1,fx.life/fx.max)*.79});
     }
     for (const shot of shots) accents.push({x:shot.x,y:shot.y,
       color:shot.team ? bossSpriteColors[shot.rift ? 4 : shot.id] : spellLight[shot.id],

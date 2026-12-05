@@ -41,11 +41,14 @@ function drawScienceBack() {
     const x = zone.x - cam, frame = Math.min(7, Math.floor(t * 8));
     const fade = Math.min(1, (1 - t) * 2.7);
     if (zone.collapse) {
-      scienceStamp("fracture", frame, x, GROUND, 1.82, 1, false, fade * .94);
+      scienceStamp("fracture", frame, x, GROUND, 3.08, 1.26, false, fade * .97);
+      spellClip("fieldSurge0",t,x,GROUND,1.24,fade*.58);
     } else if (zone.water) {
-      scienceStamp("foamWake", frame, x, GROUND, 1.13, zone.height / 68, false, fade * .80);
+      scienceStamp("foamWake", frame, x, GROUND, 1.75, zone.height / 57, false, fade * .87);
     } else if (zone.lit) {
-      scienceStamp("sunshaft", frame, x, GROUND, .96, 1.54, false, fade * .82);
+      scienceStamp("sunshaft", frame, x, GROUND, 1.38, 1.83, false, fade * .89);
+    } else if (zone.wave === "S") {
+      scienceStamp("fracture",frame,x,GROUND,1.23,.58,zone.dir<0,fade*.61);
     }
   }
   for (const e of effects) if (e.type === "scienceFx") drawScienceResidue(e);
@@ -74,8 +77,11 @@ function drawScienceResidue(e) {
   const alpha = Math.min(1, (1 - t) * 2.4) * (quiet ? .63 : 1);
   const frame = quiet ? 2 : Math.min(7, Math.floor(t * 8));
   const reflected = e.clip === "reflection" && !quiet;
-  const scale = reflected ? 1.55 : 1;
-  if (reflected) scienceStamp("fracture", frame, e.x - cam, e.y + 1, 1.65, .80, false, alpha * .70);
+  const scale = reflected ? 2.12 : 1;
+  if (reflected) {
+    scienceStamp("fracture", frame, e.x - cam, e.y + 1, 2.81, 1.05, false, alpha * .80);
+    spellClip("fieldContact0",t,e.x-cam,e.y,1.21,alpha*.71,e.dir<0);
+  }
   scienceStamp(e.clip, frame, e.x - cam, e.y, scale, scale * (e.slope ?? 1), e.dir < 0, alpha);
 }
 

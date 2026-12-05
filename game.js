@@ -363,11 +363,14 @@ function statusBars() {
   const meter = $("boss-meter");
   meter.hidden = !b || b.dying > 0;
   const trial = b?.plan?.trial;
+  const standardMove = b?.plan?.move;
+  const showingMove = b && (b.warn > 0 ||
+    (standardMove?.rule && b.time > .45 && !wardClosed(b) && !scienceRequired(b)));
   const readings = trial && (trial.phase === "prepare" || trial.phase === "armed");
   const readout = readings ? "\n" + trial.stations.map(station => station.name + " " + station.label).join("  /  ") : "";
   const warning = wardCinematic || !b || b.dying ? "" : wardPrimed(b) ? "정답 · 필살기로 보호막을 깨세요"
     : trial ? scienceWarning(trial) + readout
-    : b.warn > 0 ? b.plan.move.name + " · " + b.plan.move.hint
+    : showingMove ? standardMove.name + " · " + standardMove.hint
     : wardClosed(b) ? (b.studyRetry > 0 ? "보호막 유지 · 다음 기회까지 회피하세요" : "보호막 분석 중")
     : scienceRequired(b) ? "과학 패턴의 충격을 막으면 공격할 수 있어요"
     : b.openStudy == null ? "공격해서 보호막을 드러내세요" : "보호막 해제 · 공격 가능";
@@ -1526,9 +1529,21 @@ function step(dt) {
       s.trail.unshift({ x: s.x, y: s.y, flip: s.vx < 0 });
       if (s.trail.length > 8) s.trail.pop();
     }
-    s.x += s.vx * dt;
-    s.y += s.vy * dt;
+    if (s.gravity) {
+      const {x, y} = projectilePoint(s, dt);
+      s.x = x;
+      s.y = y;
+      s.vy += s.gravity * dt;
+    } else {
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+    }
     if (s.team) {
+      if (s.wave === "S" && (s.x - s.stopX) * s.vx >= 0) {
+        combatEvent("scienceFx", s.stopX, GROUND, .48, {clip:"shearStop", dir:Math.sign(s.vx)});
+        s.life = 0;
+        continue;
+      }
       if (s.mirror && s.vy > 0 && s.y >= s.mirror.y) {
         s.y = 2 * s.mirror.y - s.y;
         s.vy = -s.vy;
@@ -1536,7 +1551,8 @@ function step(dt) {
         if (!quietCombat()) shake = Math.max(shake, 4);
         playEffect("impactOrbit", .64);
       }
-      const contact = !s.visualOnly && Math.abs(s.x - p.x) < (s.rx ?? 21) && Math.abs(s.y - (p.y - 23)) < (s.ry ?? 24);
+      const pastLiquid = s.wave === "S" && (p.x - s.stopX) * s.vx >= 0;
+      const contact = !s.visualOnly && !pastLiquid && Math.abs(s.x - p.x) < (s.rx ?? 21) && Math.abs(s.y - (p.y - 23)) < (s.ry ?? 24);
       if (contact || s.y > GROUND) {
         if (contact) hurt(s.dmg);
         s.life = 0;

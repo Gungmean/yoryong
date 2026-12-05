@@ -14,33 +14,33 @@ const bolt = (height, delay = 0, reverse = false) => ({ height, delay, reverse }
 const patch = (offset, radius, height, delay = 0, linger = .24) => ({ offset, radius, height, delay, linger });
 const bossMoves = [
   [
-    { name: "궤도 연사", hint: "두 발을 뛰어넘기", id: 0, lead: .95, bolts: [bolt(25), bolt(25, .24)] },
-    { name: "반중력 궤도", hint: "바닥에 머물기", id: 0, lead: .92, bolts: [bolt(94), bolt(94, .27, true)] },
+    { name: "포물선 투척", hint: "중력이 구체를 아래로 당겨요. 낙하점에서 비켜요.", id: 0, lead: 1.28, rule: "projectile" },
+    { name: "포물선 쌍발", hint: "옆으로 더 빠른 구체가 더 멀리 가요. 두 낙하점 사이로.", id: 0, lead: 1.42, rule: "projectile", spread: true },
     { name: "중력핵 붕괴", id: 0, lead: 5.05, signature: "gravity" },
     { name: "겹궤도", hint: "낮은 구체만 뛰어넘기", id: 0, lead: 1.0, bolts: [bolt(100), bolt(24, .3), bolt(100, .58)] },
   ],
   [
-    { name: "시약 삼중 낙하", hint: "표식 사이로 이동", id: 1, lead: 1.08, zones: [patch(0, 27, 141), patch(-101, 27, 141, .20), patch(101, 27, 141, .20)] },
-    { name: "플라스크 포말", hint: "거품을 뛰어넘기", id: 1, lead: .93, bolts: [bolt(29), bolt(29, .25, true)] },
+    { name: "온도와 반응 속도", hint: "같은 시약이라면 뜨거운 쪽이 먼저 분출해요.", id: 1, lead: 1.42, rule: "temperature" },
+    { name: "시약 자리 바꾸기", hint: "이번에는 어느 쪽이 뜨거운지 온도 표식을 확인해요.", id: 1, lead: 1.42, rule: "temperature", swap: true },
     { name: "시약 연쇄 반응", id: 1, lead: 5.30, signature: "reaction" },
     { name: "급격한 기화", hint: "좁은 분출구 사이에 서기", id: 1, lead: 1.05,
       zones: [patch(-62, 24, 107, 0, .33), patch(62, 24, 107, 0, .33), patch(0, 30, 121, .60, .34)] },
   ],
   [
-    { name: "덩굴 이중 파동", hint: "두 파동을 뛰어넘기", id: 2, lead: 1.0, bolts: [bolt(15), bolt(15, .28)] },
-    { name: "숲의 울타리", hint: "붉은 뿌리 표식 피하기", id: 2, lead: 1.12, zones: [patch(0, 48, 136), patch(146, 37, 136, .24), patch(-146, 37, 136, .24)] },
+    { name: "빛을 향한 덩굴", hint: "줄기는 빛 쪽으로 굽어요. 등불 반대쪽으로.", id: 2, lead: 1.32, rule: "phototropism" },
+    { name: "등불 바꾸기", hint: "등불이 바뀌면 줄기도 반대 방향으로 굽어요.", id: 2, lead: 1.32, rule: "phototropism", swap: true },
     { name: "숨 쉬는 덩굴", id: 2, lead: 4.85, signature: "light" },
     { name: "꽃가루 폭풍", hint: "윗바람은 바닥에서 피하기", id: 2, lead: .96, bolts: [bolt(99), bolt(99, .28), bolt(99, .56, true)] },
   ],
   [
-    { name: "유성 삼각 낙하", hint: "낙하 표식 사이로 이동", id: 3, lead: 1.11, zones: [patch(0, 31, 173), patch(-114, 31, 173, .22), patch(114, 31, 173, .22)] },
-    { name: "운석 등껍질 돌진", hint: "돌진을 뛰어넘기", id: 3, lead: 1.14, dash: 350 },
+    { name: "앞서가는 P파", hint: "P파가 먼저 와요. 액체층에서도 한 번은 뛰어요.", id: 3, lead: 1.18, rule: "seismicTravel" },
+    { name: "뒤따르는 S파", hint: "S파는 액체층에서 멈춰요. 고체 바닥에는 두 파가 와요.", id: 3, lead: 1.28, rule: "seismicTravel", deep: true },
     { name: "외핵을 가르는 지진파", id: 3, lead: 3.40, signature: "seismic" },
     { name: "운석 폭격", hint: "표식 사이의 빈 지대로 이동", id: 3, lead: 1.18, zones: [patch(0, 54, 187), patch(-167, 45, 187, .31), patch(167, 45, 187, .58)] },
   ],
   [
-    { name: "망각의 파동", hint: "낮은 파동을 뛰어넘기", id: 0, lead: .98, bolts: [bolt(22), bolt(100, .25), bolt(22, .50)] },
-    { name: "균열의 별비", hint: "빛 기둥이 없는 곳으로 이동", id: 3, lead: 1.15, zones: [patch(0, 40, 201), patch(-126, 35, 201, .21), patch(126, 35, 201, .21), patch(249, 29, 201, .44), patch(-249, 29, 201, .44)] },
+    { name: "달빛 도탄", hint: "법선에서 잰 두 각은 같아요. 반사 경로도 피해요.", id: 0, lead: 1.38, rule: "reflection", angle: 45 },
+    { name: "비스듬한 달빛", hint: "입사각이 커지면 반사각도 커져요. 빛이 지나는 선을 피해요.", id: 0, lead: 1.42, rule: "reflection", angle: 60 },
     { name: "청룡 횡단", hint: "청룡이 덮칠 때 더블 점프", id: 2, lead: 1.18, dash: 395 },
     { name: "월광 반사", id: 0, lead: 3.85, signature: "mirror" },
     { name: "청룡의 삼중 숨결", hint: "가운데를 비우고 낮은 숨결은 뛰어넘으세요", id: 1, lead: 1.37,
@@ -101,6 +101,8 @@ function planBossMove(e) {
   if (move.signature) {
     e.scienceRound ??= Math.floor(Math.random() * 6);
     plan.strikes = planScienceAttack(plan, e.scienceRound++);
+  } else if (move.rule) {
+    planStandardAttack(plan, e);
   } else {
     plan.strikes = (move.zones || []).map(zone => ({...zone, x:player.x + zone.offset}));
   }
@@ -124,6 +126,14 @@ function gravityDrift(p, dt, reading) {
   return clamp((p.gravityVX + gravityAcceleration(p, field.x) * dt) * Math.exp(-dt * 6), -115, 115);
 }
 
+function pushBossShot(e, id, shot) {
+  playEffect(bossBoltSounds[id]);
+  shots.push({
+    team: 1, rift: e.kind === 4, id, rx: 24, ry: 15,
+    life: 4.8, dmg: e.kind === 4 ? 16 : 12, ...shot,
+  });
+}
+
 function launchBossBolts(e, dt) {
   for (const pending of e.bolts) {
     pending.remaining -= dt;
@@ -132,28 +142,23 @@ function launchBossBolts(e, dt) {
     const { id, dir } = pending;
     const aim = reverse ? -dir : dir;
     const speed = [230, 205, 212, 220][id];
-    playEffect(bossBoltSounds[id]);
-    shots.push({
-      team: 1, rift: e.kind === 4, id, x: e.x + aim * bossStats[e.kind].half * .72,
-      y: GROUND - height, vx: aim * speed, vy: 0, rx: 24, ry: 15,
-      life: 4.8, dmg: e.kind === 4 ? 16 : 12,
-    });
+    pushBossShot(e, id, {x:e.x + aim * e.half * .72, y:GROUND - height, vx:aim * speed, vy:0});
   }
   e.bolts = e.bolts.filter(pending => pending.remaining > 0);
 }
 
 function releaseBossMove(e) {
-  const { move, dir, start, end, strikes, mirror } = e.plan;
+  const { move, dir, start, end, strikes, mirror, projectiles } = e.plan;
   if (move.signature) e.usedSignature = true;
   e.action = .47;
   e.dir = dir;
   combatEvent("bossRelease", e.x, e.y, .48, { id: move.id, dir, rift: e.kind === 4, scale: e.height / 120 });
   for (const entry of move.bolts || []) e.bolts.push({ bolt: entry, dir, id: move.id, remaining: entry.delay });
+  for (const shot of projectiles || []) pushBossShot(e, move.id, shot);
   if (mirror) {
     const {x, y, span, slope, speed} = mirror;
-    shots.push({team:1, rift:true, id:move.id, mirror, x:x - dir * span, y:y - span * slope,
-      vx:dir * speed, vy:speed * slope, rx:16, ry:11, life:2 * span / speed, visualOnly:true});
-    playEffect(bossBoltSounds[move.id]);
+    pushBossShot(e, move.id, {mirror, x:x - dir * span, y:y - span * slope,
+      vx:dir * speed, vy:speed * slope, rx:16, ry:11, life:2 * span / speed, visualOnly:Boolean(e.plan.trial)});
   }
   if (e.plan.shearStopAt) {
     const delay = e.plan.shearStopAt;
@@ -236,7 +241,9 @@ function stepBossZones(dt) {
       playEffect(zone.rift ? "impactRoof" : bossImpactSounds[zone.id], strength);
       if (!quietCombat() && zone.height > 40) shake = Math.max(shake, zone.rift || zone.collapse ? 7 : 4);
     }
-    if (!zone.visualOnly && !zone.hit && !player.inv && Math.abs(player.x - zone.x) < zone.radius && player.y > GROUND - zone.height) {
+    const altitude = GROUND - player.y;
+    const center = zoneCenterAtHeight(zone, altitude);
+    if (!zone.visualOnly && !zone.hit && !player.inv && Math.abs(player.x - center) < zone.radius && altitude < zone.height) {
       zone.hit = true;
       hurt(zone.dmg);
       if (modal && modal !== "ward") return;

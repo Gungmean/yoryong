@@ -653,7 +653,10 @@ function friendlyEffects() {
 function threatEffects() {
   // Threat outlines and enemy cores sit over the player and friendly effects.
   for (const e of foes) if (e.boss && e.plan) {
-    if (e.plan.liquidX != null && bossZones.some(zone => zone.wave && zone.timer >= 0)) drawSeismicBed(e.plan);
+    if (e.plan.liquidX != null && (e.plan.move.rule === "seismicTravel"
+      ? e.warn > 0 || shots.some(shot => shot.wave)
+      : bossZones.some(zone => zone.wave && zone.timer >= 0))) drawSeismicBed(e.plan);
+    if (e.plan.lamp && (e.warn > 0 || bossZones.some(zone => zone.bend))) drawGrowthLamp(e.plan.lamp);
     if (e.warn > 0) {
       bossCharge(e);
       warningPath(e);

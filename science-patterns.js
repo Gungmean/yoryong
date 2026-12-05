@@ -13,6 +13,78 @@ const oxygenSamples = [
 ];
 const stationNames = ["A", "B", "C"];
 
+function projectilePoint(shot, time) {
+  return {
+    x: shot.x + shot.vx * time,
+    y: shot.y + shot.vy * time + .5 * shot.gravity * time ** 2,
+  };
+}
+
+function zoneCenterAtHeight(zone, altitude) {
+  return zone.x + (zone.bend ?? 0) * clamp(altitude / zone.height, 0, 1);
+}
+
+function moonMirror(x, angle) {
+  const slope = 1 / Math.tan(angle * Math.PI / 180);
+  const span = Math.min(144, 150 / slope);
+  return {x, y:GROUND - 18, span, slope, speed:340 / Math.hypot(1, slope)};
+}
+
+function planStandardAttack(plan, boss) {
+  const {move, dir} = plan;
+  switch (move.rule) {
+    case "projectile": {
+      const x = boss.x + dir * boss.half * .67, y = GROUND - 78;
+      const center = clamp(player.x, move.spread ? 98 : 34, worldWidth - (move.spread ? 98 : 34));
+      const landings = move.spread ? [center - 62, center + 62] : [center];
+      const flight = move.spread ? 1.16 : .93, gravity = 345;
+      // With equal vertical launch speeds, both projectiles reach the floor together.
+      plan.projectiles = landings.map(target => ({
+        x, y, vx:(target - x) / flight, vy:(GROUND - y) / flight - .5 * gravity * flight,
+        gravity, flight, life:flight + .1, rx:19, ry:14,
+      }));
+      break;
+    }
+    case "temperature": {
+      const center = clamp(player.x, 45, worldWidth - 45);
+      const other = center + ((dir > 0 ? worldWidth - center : center) < 174 ? -dir : dir) * 124;
+      plan.strikes = [center, other].map((x, i) => {
+        const warm = i === Number(Boolean(move.swap));
+        return {
+          ...patch(0, 35, 91, warm ? 0 : .71, .50),
+          x, warm,
+          marker:warm ? "고온 · 먼저" : "저온 · 나중",
+        };
+      });
+      break;
+    }
+    case "phototropism": {
+      const x = clamp(player.x, 116, worldWidth - 116);
+      const lightDir = move.swap ? -dir : dir;
+      plan.lamp = {x:x + lightDir * 94, y:GROUND - 161, dir:lightDir};
+      plan.strikes = [{...patch(0, 29, 133, 0, .68), x, bend:lightDir * 65, lit:true}];
+      break;
+    }
+    case "seismicTravel": {
+      const roomAhead = dir > 0 ? worldWidth - boss.x : boss.x;
+      if (roomAhead < 286) plan.dir = -dir;
+      const aim = plan.dir, x = boss.x + aim * boss.half * .58;
+      const stopX = x + aim * (move.deep ? 166 : 96);
+      const far = aim > 0 ? worldWidth - x : x;
+      plan.liquidX = stopX;
+      plan.liquidEnd = stopX + aim * 104;
+      plan.projectiles = [
+        {x, y:GROUND - 20, vx:aim * 320, vy:0, rx:20, ry:15, life:(far + 20) / 320, wave:"P"},
+        {x, y:GROUND - 17, vx:aim * 173, vy:0, rx:22, ry:17, life:1.1, wave:"S", stopX},
+      ];
+      break;
+    }
+    case "reflection":
+      plan.mirror = {...moonMirror(clamp(player.x, 164, worldWidth - 164), move.angle), angle:move.angle};
+      break;
+  }
+}
+
 function scienceTrial(plan, entries, brief, explanation, delay, spacing = 94) {
   const margin = 44 + spacing * (entries.length - 1) / 2;
   const center = clamp(player.x, margin, worldWidth - margin);
@@ -96,15 +168,11 @@ function planScienceAttack(plan, round) {
     }
     case "mirror": {
       const angle = [45, 30, 60][i];
-      const slope = 1 / Math.tan(angle * Math.PI / 180);
-      const span = Math.min(144, 150 / slope);
-      const speed = 340 / Math.hypot(1, slope);
-      const x = clamp(player.x, 184, worldWidth - 184);
-      plan.mirror = {x, y: GROUND - 18, span, slope, speed};
+      const mirror = plan.mirror = moonMirror(clamp(player.x, 184, worldWidth - 184), angle);
       const entries = [30, 45, 60].map(value => ({label: value + "°", safe: value === angle}));
       if (reversed) entries.reverse();
       scienceTrial(plan, entries, "법선 기준 입사각 " + angle + "° · 반사각에 맞춰진 수신기로",
-        "반사각도 법선 기준 " + angle + "°", span / speed + .10);
+        "반사각도 법선 기준 " + angle + "°", mirror.span / mirror.speed + .10);
       return [];
     }
   }

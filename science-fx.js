@@ -19,6 +19,42 @@ function scienceStamp(clip, frame, x, y, scaleX, scaleY, flip = false, alpha = 1
   return true;
 }
 
+function drawProjectileCourse(shot, color) {
+  const points = Array.from({length:19}, (_, i) => {
+    const {x, y} = projectilePoint(shot, shot.flight * i / 18);
+    return [x - cam, y];
+  });
+  g.save();
+  g.setLineDash([4, 5]);
+  fxLine(points, "#23324b", 5);
+  fxLine(points, color, 2);
+  g.restore();
+  const [x] = points.at(-1);
+  r(x - shot.rx, GROUND - 3, shot.rx * 2, 3, "#ffd3a2");
+  if (x > 27 && x < W - 27) label("낙하", x, GROUND + 25, "#fff0d2", "#413248", 8);
+}
+
+function drawGrowthLamp(lamp) {
+  const x = lamp.x - cam, {y, dir} = lamp;
+  const light = "#ffe7a3", shade = "#624846";
+  // The tip bends toward the brighter side of the seedling.
+  path([[x - dir * 4, y + 5], [x - dir * 78, y + 48], [x - dir * 63, y + 85]], "#ffdf8c3d");
+  r(x - 2, y - 23, 4, 21, shade);
+  path([[x - 5, y - 4], [x + 5, y - 4], [x + 10, y + 7], [x - 10, y + 7]], shade);
+  r(x - 9, y + 5, 18, 3, light);
+  if (x >= 25 && x <= W - 25) label("빛", x, y - 37, light, shade, 8);
+}
+
+function drawTravelingWave(shot, frame) {
+  const color = shot.wave === "P" ? "#c6eeff" : "#ffd192";
+  const clip = shot.wave === "P" ? "pWave" : "sWave";
+  const x = shot.x - cam;
+  const drawn = scienceStamp(clip, quietCombat() ? 2 : frame, x, GROUND,
+    shot.rx / 43, .66, shot.vx < 0);
+  if (x >= 20 && x <= W - 20) label(shot.wave + "파", x, GROUND - 46, color, "#34304a", 8);
+  return drawn;
+}
+
 function drawGravityWake(zone, t, warning) {
   const quiet = quietCombat();
   const scale = warning && !quiet ? .80 + t * .64 : 1.60;
@@ -43,9 +79,9 @@ function drawScienceBack() {
     if (zone.collapse) {
       scienceStamp("fracture", frame, x, GROUND, 3.08, 1.26, false, fade * .97);
       spellClip("fieldSurge0",t,x,GROUND,1.24,fade*.58);
-    } else if (zone.water) {
+    } else if (zone.water || zone.warm != null) {
       scienceStamp("foamWake", frame, x, GROUND, 1.75, zone.height / 57, false, fade * .87);
-    } else if (zone.lit) {
+    } else if (zone.lit && !zone.bend) {
       scienceStamp("sunshaft", frame, x, GROUND, 1.38, 1.83, false, fade * .89);
     } else if (zone.wave === "S") {
       scienceStamp("fracture",frame,x,GROUND,1.23,.58,zone.dir<0,fade*.61);
@@ -61,10 +97,11 @@ function drawScienceStrike(zone, frame, opacity) {
     return scienceStamp(zone.wave === "P" ? "pWave" : "sWave", frame, x, GROUND,
       radius / 65, height / 47, zone.dir < 0, opacity);
   }
-  const clip = zone.collapse ? "collapse" : zone.water ? "foam"
+  const foam = zone.water || zone.warm != null;
+  const clip = zone.collapse ? "collapse" : foam ? "foam"
     : zone.lit === true ? "sunRoots" : zone.lit === false ? "shadeRoots" : null;
   if (!clip) return false;
-  const rise = zone.collapse ? 98 : zone.water ? 90 : 81;
+  const rise = zone.collapse ? 98 : foam ? 90 : 81;
   return scienceStamp(clip, frame, x, GROUND, radius / 64, height / rise,
     false, opacity * (quiet ? .74 : 1));
 }

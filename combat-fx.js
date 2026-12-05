@@ -195,6 +195,16 @@ function warningPath(e) {
     return;
   }
   if (e.plan.trial) return;
+  if (move.rule === "projectile") {
+    for (const shot of e.plan.projectiles) drawProjectileCourse(shot, color);
+    return;
+  }
+  if (move.rule === "seismicTravel") {
+    const [front, shear] = e.plan.projectiles;
+    warningLane(front.x - cam, (dir > 0 ? worldWidth : 0) - cam, front.y, "#b2eaff", t, 13);
+    r(Math.min(shear.x, shear.stopX) - cam, GROUND - 4, Math.abs(shear.x - shear.stopX), 3, "#ffb872");
+    return;
+  }
   for (const zone of strikes) drawBossZone({...zone, id:move.id, rift:e.kind === 4}, true, t);
   if (move.dash) {
     warningLane(start - cam - dir * e.half * .56, end - cam + dir * e.half * .56, GROUND - 20, color, t, 19);
@@ -259,13 +269,22 @@ function drawBattleMirror(mirror, frame) {
 function drawMirrorCourse(mirror, dir, progress) {
   const x = mirror.x - cam, y = mirror.y;
   const start = [x - dir * mirror.span, y - mirror.span * mirror.slope];
+  const end = [x + dir * mirror.span, start[1]];
   g.save();
   g.setLineDash([5, 6]);
   fxLine([start, [x, y]], "#291f427c", 7);
   fxLine([start, [x, y]], "#ace8ff", 3);
+  if (mirror.angle) {
+    fxLine([[x, y], end], "#291f427c", 7);
+    fxLine([[x, y], end], "#ffc982", 3);
+  }
   g.setLineDash([2, 4]);
-  fxLine([[x, y - 48], [x, y]], "#eee6c7", 1);
+  fxLine([[x, y - (mirror.angle ? 72 : 48)], [x, y]], "#eee6c7", 1);
   g.restore();
+  if (mirror.angle && x >= 62 && x <= W - 62) {
+    label("법선", x, y - 86, "#e8f5ff", "#25384a", 8);
+    for (const side of [-1, 1]) label(mirror.angle + "°", x + side * 24, y - 33, "#fff1d2", "#383046", 8);
+  }
   if (!quietCombat()) {
     const travel = (progress - 1) * mirror.span;
     scienceStamp("moon", Math.floor(progress * 8), x + dir * travel, y + travel * mirror.slope, .66, .66,
@@ -287,20 +306,27 @@ function bossStamp(row, frame, x, y, width, height, flip = false, alpha = 1) {
 
 function drawBossZone(zone, warning, t) {
   const x = zone.x - cam, y = GROUND, width = zone.radius * 2;
-  if (x + zone.radius < -10 || x - zone.radius > W + 10) return;
+  const topX = zoneCenterAtHeight(zone, zone.height) - cam;
+  if (Math.max(x, topX) + zone.radius < -10 || Math.min(x, topX) - zone.radius > W + 10) return;
   if (zone.field) {
     drawGravityField(zone, warning ? t : zone.timer / zone.linger, warning);
     return;
   }
   const left = x - zone.radius, right = x + zone.radius, top = y - zone.height;
   const kind = zone.rift ? 4 : zone.id;
-  const color = zone.wave === "P" ? "#b2eaff" : zone.wave === "S" ? "#ffb872" : bossSpriteColors[kind];
+  const color = zone.wave === "P" ? "#b2eaff" : zone.wave === "S" ? "#ffb872"
+    : zone.warm === true ? "#ffc28e" : zone.warm === false ? "#a3e4f5" : bossSpriteColors[kind];
   const row = kind * 4 + (zone.height <= 43 ? 2 : 0) + Number(!warning);
   const progress = warning ? t : clamp(zone.timer / zone.linger, 0, 1);
   const frame = quietCombat() ? (warning ? 3 : 2) : Math.min(7, Math.floor(progress * 8));
   const opacity = warning ? .66 : Math.min(1, (zone.linger - zone.timer) * 12);
+  if (zone.bend) {
+    g.save();
+    g.transform(1, 0, -zone.bend / zone.height, 1, zone.bend * y / zone.height, 0);
+  }
   if (warning) {
-    const wash = zone.lit === true ? "#b79b5444" : zone.lit === false ? "#40828e44" : "#ad554a47";
+    const wash = zone.warm === false || zone.lit === false ? "#40828e44"
+      : zone.lit === true ? "#b79b5444" : "#ad554a47";
     r(left, top, width, zone.height, wash);
     if (zone.marker) {
       r(left, top, 7, 2, color);
@@ -310,9 +336,11 @@ function drawBossZone(zone, warning, t) {
   if (warning ? !zone.marker : !drawScienceStrike(zone, frame, opacity))
     bossStamp(row, frame, x, top + zone.height / 2, width, zone.height, false, opacity);
   // These marks use the exact same bounds as collision.
-  r(left, top, 1, zone.height, warning ? "#ffc69f" : color);
-  r(right - 1, top, 1, zone.height, warning ? "#ffc69f" : color);
+  const edge = warning && zone.warm == null ? "#ffc69f" : color;
+  r(left, top, 1, zone.height, edge);
+  r(right - 1, top, 1, zone.height, edge);
   r(left, y - 3, width, 3, color);
+  if (zone.bend) g.restore();
   if ((warning && zone.marker) || (!warning && zone.wave)) {
     const text = warning ? zone.marker : zone.wave + "파";
     if (x >= 17 && x <= W - 17) label(text, x, Math.min(top - 17, GROUND - 86), color, "#30283c", 8);
@@ -498,6 +526,7 @@ function drawCombatShot(s) {
   if (x < -170 || x > W + 170) return;
   if (s.team) {
     if (s.mirror && drawMoonBolt(s, frame)) return;
+    if (s.wave && drawTravelingWave(s, frame)) return;
     if (!quietCombat()) {
       for (const lag of [.18,.12,.06]) {
         if (age<lag) continue;

@@ -3,6 +3,18 @@
 const wardColors = ["#ffab72", "#8adaff", "#ffd48e", "#d6b6ff", "#bde889", "#ffcb78", "#ffa86f", "#ffd27d"];
 const wardShades = ["#502229", "#152644", "#38291d", "#30214a", "#213c2d", "#41291e", "#422a26", "#3d2940"];
 const wardAccentRows = {arrival:0, flight:1, wave:2, shatter:3};
+// Windows are measured from protection breaking. The lead lines up each
+// original simulation's impact frame (clock shatter, whip crack, etc.).
+const wardSourceEffects = [
+  {clip:"newtonEmbers", lead:.08, tail:1.06, anchor:"floor", scale:1.92, directional:true},
+  {clip:"einsteinClock", lead:1.00, tail:.44, anchor:"aim", scale:2.34, forward:-110, lift:23},
+  {clip:"lavoisierClash", lead:0, tail:.76, anchor:"aim", scale:2.44},
+  {clip:"mendeleevShards", lead:.36, tail:1.03, anchor:"floor", scale:1.78},
+  {clip:"mendelLash", lead:.58, tail:.87, anchor:"floor", scale:2.03, directional:true},
+  {clip:"darwinWings", lead:.74, tail:.88, anchor:"flight", scale:1.55, directional:true},
+  {clip:"wegenerRubble", lead:0, tail:1.18, anchor:"floor", scale:1.83, directional:true},
+  {clip:"lehmannOrb", lead:.37, tail:.79, anchor:"aim", scale:2.24},
+];
 const wardLens = $("field-lens");
 const wardSpeech = $("ward-speech");
 const wardTitle = $("ward-title");
@@ -99,6 +111,26 @@ function wardAccent(id, name, progress, x, y, scaleX, scaleY, alpha, flip = fals
   g.restore();
 }
 
+function drawWardSource(cast) {
+  const {id, boss, direction, stage, elapsed} = cast;
+  const {clip, lead, tail, anchor, scale, directional, forward = 0, lift = 0} = wardSourceEffects[id];
+  const age = elapsed - stage.impact;
+  if (age < -lead || age >= tail) return;
+  const progress = (age + lead) / (tail + lead);
+  const fadeIn = lead ? wardEase((age + lead) / Math.min(.11, lead)) : 1;
+  const alpha = fadeIn * (1 - wardEase((age - tail * .54) / (tail * .46)));
+  const flip = directional && direction < 0;
+  if (anchor === "flight") {
+    const pose = wardEffectPose(cast);
+    spellClip(clip, progress, pose.x - cam + 28 * direction, pose.y - 34, scale, alpha, flip);
+    spellClip(clip, (progress + .42) % 1, pose.x - cam - 45 * direction, pose.y + 18,
+      scale * .76, alpha * .81, !flip);
+    return;
+  }
+  const y = anchor === "floor" ? boss.y : boss.y - stage.aim;
+  spellClip(clip, progress, boss.x + direction * forward - cam, y - lift, scale, alpha, flip);
+}
+
 function drawWardTechniqueBack(cast) {
   if (!cast || quietCombat()) return;
   const {id, elapsed, stage, boss, spawn, launch} = cast;
@@ -126,7 +158,7 @@ function drawWardTechniqueBack(cast) {
     const t = age / 1.08;
     const element=id>>1;
     const impactScale=[1.72,2.15,2.36,1.84][element];
-    spellClip("fieldSurge"+element,t,boss.x-cam,boss.y,impactScale,(1-t)**.62*.91,cast.direction<0);
+    spellClip("fieldSurge"+element,t,boss.x-cam,boss.y,impactScale,(1-t)**.62*.60,cast.direction<0);
     wardAccent(id, "wave", t, boss.x, boss.y - 2, 5.80, 1.56, (1 - t) ** .68);
     if (age > .15) {
       const echo = (age - .15) / .93;
@@ -137,6 +169,8 @@ function drawWardTechniqueBack(cast) {
       wardAccent(id,"wave",echo,boss.x,boss.y+8,3.47,.59,(1-echo)*.49);
     }
   }
+  // Keep the floor effects behind the actors. Lavoisier's spark is a contact flash.
+  if (id !== 2) drawWardSource(cast);
 }
 
 function drawWardSprite(id, x, y, height, dir, progress, impact, opacity = 1) {
@@ -196,7 +230,8 @@ function drawWardTechniques(cast) {
       const scaleY = clamp(boss.height / 147, 1.16, 1.64);
       wardAccent(id, "shatter", t, boss.x, boss.y - boss.height * .50 + 27 * scaleY,
         1.99 + boss.half / 150, scaleY*1.24, Math.min(1, (1 - t) * 2.1), flip);
-      if (age<.52) spellClip("fieldContact"+(id>>1),age/.52,boss.x-cam,boss.y-boss.height*.52,1.69,(1-age/.52)*.84,flip);
+      if (id === 2) drawWardSource(cast);
+      else if (age<.52) spellClip("fieldContact"+(id>>1),age/.52,boss.x-cam,boss.y-boss.height*.52,1.52,(1-age/.52)*.61,flip);
     }
     return;
   }

@@ -132,6 +132,8 @@ assets.victoryFX = new Image();
 assets.victoryFX.src = "assets/combat/victory-fx.webp";
 assets.campusFX = new Image();
 assets.campusFX.src = "assets/combat/campus-fx.webp?v=surge";
+assets.scholarSourceFX = new Image();
+assets.scholarSourceFX.src = "assets/combat/scholar-source-fx.webp?v=pixelfx-originals";
 assets.scienceFX = new Image();
 assets.scienceFX.src = "assets/combat/science-attacks.webp";
 let panelSince = 0;

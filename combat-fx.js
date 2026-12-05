@@ -23,14 +23,21 @@ const scholarHits = [
   { clip: "gravity", size: .72, dy: 9 },
 ];
 const scholarWakes = ["apple", "orbit", "bubbles", "prism", "vine", "wings"];
+const spellAtlases = [
+  [spellClips, assets.spellFX],
+  [campusClips, assets.campusFX],
+  [scholarSourceClips, assets.scholarSourceFX],
+  [victoryClips, assets.victoryFX],
+];
 
 // The atlas keeps the pivot of each simulation. A narrow particle cell can have its pivot outside the cell.
 function spellClip(name, t, x, y, scale = 1, alpha = 1, flip = false) {
-  const victory = Object.hasOwn(victoryClips, name);
-  const campus = Object.hasOwn(campusClips,name);
-  const sheet = victory ? assets.victoryFX : campus ? assets.campusFX : assets.spellFX;
-  if (!sheet.naturalWidth || alpha <= 0) return;
-  const [row, w, h, px, py, cols, frames] = (victory ? victoryClips : campus ? campusClips : spellClips)[name];
+  if (alpha <= 0) return;
+  const atlas = spellAtlases.find(([clips]) => Object.hasOwn(clips, name));
+  if (!atlas) return;
+  const [clips, sheet] = atlas;
+  if (!sheet.naturalWidth) return;
+  const [row, w, h, px, py, cols, frames] = clips[name];
   const pose = reducedMotion.matches ? .29 : clamp(t, 0, 1);
   const i = Math.min(frames - 1, Math.floor(pose * frames));
   const left = x - (flip ? w - px : px) * scale;
@@ -541,8 +548,7 @@ function drawCombatAccent(e) {
     if (quietCombat()) spellClip("talons",t,x+e.dir*37,y-6,1.07,fade,e.dir<0);
     else {
       spellClip("fieldSlash",t,x+e.dir*34,y-7,1.52,fade,e.dir<0);
-      const echo=clamp((t-.14)/.86,0,1);
-      if (echo>0) spellClip("fieldSlash",echo,x+e.dir*54,y+1,1.94,Math.sin(echo*Math.PI)*.58,e.dir<0);
+      spellClip("crossCut",t,x+e.dir*57,y,1.54,fade*.82,e.dir<0);
     }
     combatSprite(FX_CLAW, frame, x + e.dir * reach, y - 3, 1, e.dir < 0, fade);
   } else if (e.type === "impact" || e.type === "hurt" || e.type === "enemyImpact") {

@@ -53,6 +53,28 @@ node art/bake_pixelfx.mjs ../pixelfx
 node art/bake_pixelfx.mjs ../pixelfx --victory
 ```
 
+## 필살기와 기본 공격에 사용한 PixelFX 원본
+
+PixelFX 원본 모듈을 픽셀 프레임으로 렌더링해 [투명 스프라이트 시트](../assets/combat/scholar-source-fx.webp)에 담았습니다. 학교 전투의 색에 맞춰 일부 팔레트를 조정했고, 원본 애니메이션에서 필요한 구간을 잘라 사용합니다.
+
+| 기술 | PixelFX 원본 | 재생 위치 |
+| --- | --- | --- |
+| 뉴턴 | `fire/meteor` | 사과가 떨어지는 지점에 불씨와 연기 |
+| 아인슈타인 | `arcane/time-stop` | 보스 옆에서 시계가 멈추고 보호막과 함께 산산이 깨짐 |
+| 라부아지에 | `impacts/parry` | 저울이 닿는 순간 보스 앞에 금빛 불꽃 |
+| 멘델레예프 | `ice/icicle-fall` | 보라색 결정이 바닥에 꽂히고 파편이 퍼짐 |
+| 멘델 | `nature/vine-whip` | 발밑에서 자란 덩굴이 보스 쪽으로 휘어짐 |
+| 다윈 | `critters/butterfly` | 큰 나비의 비행 궤적 양옆에 작은 나비와 비늘 가루 |
+| 베게너 | `nature/boulder` | 바닥이 솟는 순간 튀는 바위 파편 |
+| 레만 | `arcane/arcane-orb` | 핵 주변을 도는 호와 파동 |
+| 요룡이 기본 공격 | `melee/double-slash` | 발톱이 지나간 자리에 교차하는 베기 자국 |
+
+시트는 9종, 155프레임입니다. 원본 구간과 기준점은 `art/bake_pixelfx.mjs`에서, 필살기의 보호막 타격 기준 재생 시간은 `ultimate-fx.js`에서 조정합니다.
+
+```sh
+node art/bake_pixelfx.mjs ../pixelfx --scholars
+```
+
 <details>
 <summary>두 원화에 사용한 생성 프롬프트</summary>
 

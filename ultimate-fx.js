@@ -172,7 +172,8 @@ function drawWardActor(cast) {
   g.save();
   g.globalAlpha *= fade;
   shadow(actor.x - cam, GROUND + 1, clamp(21 - (GROUND - actor.y) / 6, 8, 21));
-  drawActor("scholar" + id, actor.frame, actor.x - cam, actor.y, 72, flip);
+  reflectFieldActor("scholar"+id,actor.frame,actor.x-cam,actor.y,72,flip);
+  drawFieldActor("scholar" + id, actor.frame, actor.x - cam, actor.y, 72, flip);
   g.restore();
 }
 
@@ -188,6 +189,7 @@ function drawWardTechniques(cast) {
       const scaleY = clamp(boss.height / 147, 1.16, 1.64);
       wardAccent(id, "shatter", t, boss.x, boss.y - boss.height * .50 + 27 * scaleY,
         1.52 + boss.half / 160, scaleY, Math.min(1, (1 - t) * 1.75), flip);
+      if (age<.52) spellClip("fieldContact"+(id>>1),age/.52,boss.x-cam,boss.y-boss.height*.52,1.38,(1-age/.52)*.79,flip);
     }
     return;
   }

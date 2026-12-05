@@ -27,9 +27,10 @@ const scholarWakes = ["apple", "orbit", "bubbles", "prism", "vine", "wings"];
 // The atlas keeps the pivot of each simulation. A narrow particle cell can have its pivot outside the cell.
 function spellClip(name, t, x, y, scale = 1, alpha = 1, flip = false) {
   const victory = Object.hasOwn(victoryClips, name);
-  const sheet = victory ? assets.victoryFX : assets.spellFX;
+  const campus = Object.hasOwn(campusClips,name);
+  const sheet = victory ? assets.victoryFX : campus ? assets.campusFX : assets.spellFX;
   if (!sheet.naturalWidth || alpha <= 0) return;
-  const [row, w, h, px, py, cols, frames] = (victory ? victoryClips : spellClips)[name];
+  const [row, w, h, px, py, cols, frames] = (victory ? victoryClips : campus ? campusClips : spellClips)[name];
   const pose = reducedMotion.matches ? .29 : clamp(t, 0, 1);
   const i = Math.min(frames - 1, Math.floor(pose * frames));
   const left = x - (flip ? w - px : px) * scale;
@@ -92,6 +93,8 @@ function bossCharge(e) {
   const id = e.plan.move.id, t = bossWarningProgress(e);
   const dir = e.plan.dir, size = e.height * (.24 + .20 * t);
   const x = e.x - cam + dir * e.half * .72, y = e.y - (id === 2 ? 24 : e.height * .46);
+  if (!quietCombat() && t>.14)
+    spellClip("fieldCharge"+id,t,x-dir*14,y+24,e.kind === 4 ? 1.38 : 1.14,(t-.14)*.82,dir<0);
   bossStamp(20 + (e.kind === 4 ? 4 : id), quietCombat() ? 3 : Math.floor(t * 8), x, y, size, size, dir < 0, .84);
 }
 
@@ -154,6 +157,10 @@ function splinters(x, y, t, radius, color, count = 9, lift = 0.68) {
 
 function entranceLight(x, y, time) {
   if (x < -52 || x > W + 52) return;
+  if (assets.campusFX.naturalWidth && !quietCombat()) {
+    spellClip("fieldEntry",(time*.43)%1,x,y,.89,.92);
+    return;
+  }
   g.save();
   fxArc(x, y - 2, 40, 8, "#946b43", 0, Math.PI * 2, 3);
   fxArc(x, y - 3, 39, 8, "#ffe3a0");
@@ -385,10 +392,12 @@ function drawCombatGround() {
       t = 1 - e.life / e.max;
     if (x < -260 || x > W + 260) continue;
     if (e.type === "wave") groundWave(e, x, y, t);
+    if (e.type === "footfall" && !quietCombat()) spellClip("fieldStep",t,x,y,.31,(1-t)*.55,e.dir<0);
     if (e.type === "bossRelease") {
       const size = 64 * e.scale;
       bossStamp(25 + (e.rift ? 4 : e.id), quietCombat() ? 3 : Math.floor(t * 8), x + e.dir * 33,
         y - (e.id === 2 ? 20 : 51), size, size, e.dir < 0, Math.min(1, e.life * 6));
+      if (!quietCombat() && e.rift) spellClip("fieldRift",t,x,y,1.14,(1-t)*.68);
     }
     if (e.type === "bossPhaseShift") {
       bossStamp(25 + e.kind, quietCombat() ? 3 : Math.floor(t * 8), x, y - e.height * .47,
@@ -408,6 +417,7 @@ function drawCombatGround() {
         feet = y - 10 * t,
         c = spellLight[e.id];
       spellClip(disciplineSeals[e.id >> 1], t, x, feet, .64 + .28 * Math.min(1, t * 4), glow);
+      if (!quietCombat()) spellClip("fieldEntry",t,x,feet,.68,glow*.84,e.flip);
       g.save();
       g.globalAlpha = 0.84 * glow;
       fxArc(x, feet, 26 + 10 * t, 6, c);
@@ -430,8 +440,8 @@ function drawCombatGround() {
         land = e.type === "land";
       const radius = (double ? 53 : heal ? 36 : land ? 42 : 29) * (0.34 + 0.66 * t);
       if (heal) spellClip("restore", t, player.x - cam, player.y, 1.22, Math.min(1, e.life * 7));
-      if (land || e.type === "jump") spellClip("dust", t, x, y, land ? .81 : .55, (1 - t) * .76);
-      if (double) spellClip("wings", t, x, y - 2, .58, (1 - t) * .82);
+      if (land || e.type === "jump") spellClip(quietCombat() ? "dust" : "fieldStep",t,x,y,land ? .85 : .49,(1-t)*.77);
+      if (double) spellClip(quietCombat() ? "wings" : "fieldLeap",t,x,y-2,.71,(1-t)*.87);
       g.save();
       g.globalAlpha = (1 - t) * 0.9;
       fxArc(x, y - (heal ? 30 * t : 0), radius, 3 + radius * 0.12, heal ? "#ffe58b" : "#b7f3ff");
@@ -513,16 +523,16 @@ function drawCombatAccent(e) {
   if (x < -180 || x > W + 180) return;
   if (e.type === "slash") {
     const reach = 69 + 22 * Math.sin(Math.PI * t);
-    spellClip("talons", t, x + e.dir * 33, y - 6, 1.08, fade, e.dir < 0);
+    spellClip(quietCombat() ? "talons" : "fieldSlash",t,x+e.dir*37,y-6,1.07,fade,e.dir<0);
     combatSprite(FX_CLAW, frame, x + e.dir * reach, y - 3, 1, e.dir < 0, fade);
   } else if (e.type === "impact" || e.type === "hurt" || e.type === "enemyImpact") {
     const hurt = e.type === "hurt",
       enemy = e.type === "enemyImpact";
     if (enemy) {
       bossStamp(25 + (e.rift ? 4 : e.id), frame, x, y, 72, 63, e.dir < 0, fade);
+      if (!quietCombat()) spellClip("fieldContact"+e.id,t,x,y,.84,fade*.79,e.dir<0);
       return;
     }
-    const color = hurt ? "#ff997e" : spellLight[e.id] || "#ffd282";
     const scale = hurt ? 0.68 : e.id >= 0 ? 0.89 : 0.71;
     g.save();
     g.globalAlpha = fade;
@@ -545,7 +555,10 @@ function drawCombatAccent(e) {
     } else {
       spellClip("gravity", t, x, y, hurt ? .85 : 1.03, fade);
     }
-    if (!reducedMotion.matches) splinters(x, y, t, scale * 75, color, 8);
+    if (!quietCombat()) {
+      const clip=hurt || e.id<0 ? "fieldHurt" : "fieldContact"+(e.id>>1);
+      spellClip(clip,t,x,y,scale,fade*.82,e.dir<0);
+    }
   } else if (e.type === "defeat") {
     combatSprite(FX_BURST, frame, x, y, .62, false, fade);
     if (!reducedMotion.matches) splinters(x, y, t, 53, "#edc878", 8);

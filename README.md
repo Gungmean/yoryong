@@ -57,6 +57,8 @@
 
 Three.js 장면과 실험 장치의 움직임은 `map3d.js`에서 수정합니다. WebGL 2를 쓸 수 없는 브라우저는 Canvas 2D로 전환하며, 두 방식 모두 `scenery.js`의 배치 좌표와 같은 배경·가구 원화를 사용합니다. [가구 원화와 제작 방법](art/campus-structures.md) · [Three.js 라이선스](vendor/three-LICENSE.txt)
 
+Pixelcore의 형상·법선·재질·조명으로 바닥 무늬와 층 표지판, 과목별 실험 계측기를 만듭니다. `node art/bake_pixelcore_campus.mjs <pixelcore 스킬 폴더>`로 재질 시트를 다시 만들 수 있습니다. `field-light.js`는 두 렌더러에 공통으로 창가 조명, 바닥 반사, 공격에 반응하는 빛을 그립니다.
+
 ## 전투 이펙트
 
 기본 공격은 요룡이 전방에 세 줄의 발톱 궤적을 남깁니다. 뉴턴의 사과는 불꼬리를 끌며 낙하하고, 멘델의 덩굴은 적을 묶고, 레만의 지진파는 발밑에서 양쪽으로 퍼집니다. [전투 이펙트 원화 미리보기](art/combat-preview.webp)

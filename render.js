@@ -274,7 +274,6 @@ function gate(depth) {
     }
   }
   const sx = 650 - cam;
-  entranceLight(sx, GROUND, sceneryTime);
   if (Math.abs(player.x - 650) > 60) {
     let y = GROUND - 105 + Math.sin(sceneryTime * 2) * 1.4;
     label("중앙 현관  ›", sx, y, "#fff2c8", "#343c42", 9);
@@ -302,11 +301,11 @@ function hallPlaque(bay, x) {
   const width = Math.ceil(ink.measureText(title).width / inkScaleX) + 13;
   const left = Math.round(x - width / 2), top = Math.round(97 - height / 2);
   clearLetteringUnder(left, top, width, height);
-  r(left, top, width, height, "#706747");
-  r(left + 1, top + 1, width - 2, height - 2, "#405b51");
-  r(left + 2, top + 1, width - 4, 1, "#829180");
-  r(left + 2, 96, 1, 1, "#dfc995");
-  r(left + width - 3, 96, 1, 1, "#dfc995");
+  const metal=bay.type==="stair" ? 1 : [0,0,2,1,3,4][scene.floor];
+  if (!drawCampusMetal(metal,"plate",x,top-9,width+13,height+17)) {
+    r(left,top,width,height,"#706747");
+    r(left+1,top+1,width-2,height-2,"#405b51");
+  }
   word(title, x, 97, 9, "#faf0d8");
 }
 function hallBackdrop() {
@@ -349,7 +348,9 @@ function classroomScholar(o) {
   const x = o.x - cam;
   if (x < -80 || x > W+80) return;
   shadow(x,o.y+1,15);
-  drawActor("scholar"+o.id,scholarFrame(o),x,o.y,56,player.x<o.x);
+  const frame=scholarFrame(o), flip=player.x<o.x;
+  reflectFieldActor("scholar"+o.id,frame,x,o.y,56,flip);
+  drawFieldActor("scholar"+o.id,frame,x,o.y,56,flip);
   if (near?.type === "scholar") return;
   const known = progress.learned.includes(o.id);
   const bob = reducedMotion.matches ? 0 : Math.sin(clock*3)*1.3;
@@ -370,10 +371,6 @@ function classroomInterior(depth) {
       const y = 145 + Math.sin(sceneryTime*.55+i)*13 + (i*23)%95;
       r(x,y,2,1,"#fbe7af");
     }
-  }
-  if (courseRun) {
-    drawScholarCourse();
-    if (courseSolved()) classroomScholar(scholarPoint(courseRun.id));
   }
   for (const door of sideStairs.classroom) {
     const x = door.x - cam;
@@ -505,14 +502,16 @@ function character() {
     const remaining = wardCinematic.end - wardCinematic.elapsed;
     g.save();
     g.globalAlpha *= .35 + .65 * (1 - wardEase(remaining / .56));
-    drawActor("hero", frame, x, p.y - bob, 60, f);
+    drawFieldActor("hero", frame, x, p.y - bob, 60, f);
     g.restore();
     return;
   }
+  reflectFieldActor("hero",frame,x,p.y,60,f);
   if (p.dash > 0) {
     const dashFrame = Math.min(7, Math.floor((1 - p.dash / .19) * 8));
     if (p.grounded) spellClip("dust", 1 - p.dash / .19, x - p.face * 28, p.y, .68, .76, f);
     combatSprite(FX_DASH, dashFrame, x, p.y - 22, 1, f, reducedMotion.matches ? .55 : .93);
+    if (!quietCombat()) spellClip("fieldDash",1-p.dash/.19,x,p.y-24,.93,.88,f);
     for (let i = 1; i <= (reducedMotion.matches ? 0 : 3); i++) {
       g.globalAlpha = 0.29 / i;
       drawActor("hero", frame, x - p.face * (i * 13), p.y, 60, f);
@@ -520,7 +519,7 @@ function character() {
     g.globalAlpha = 1;
   }
   if (p.inv > 0.1 && p.hurtTime > 0) g.filter = "brightness(1.28)";
-  drawActor("hero", frame, x, p.y - bob, 60, f);
+  drawFieldActor("hero", frame, x, p.y - bob, 60, f);
   g.filter = "none";
   const targetHere = besideQuestTarget();
   if (!near || (near.type === "scholar" && targetHere))
@@ -582,7 +581,9 @@ function monsters() {
         ? clamp(1 - (bossClearAge(e) - bossBurstAt) / .43, 0, 1)
         : Math.min(1, e.dying * 5);
     }
-    drawActor("foe" + e.kind, monsterFrame(e), x, e.y + bob, h, e.dir > 0);
+    const frame=monsterFrame(e);
+    if (!e.dying) reflectFieldActor("foe"+e.kind,frame,x,e.y,h,e.dir>0);
+    drawFieldActor("foe" + e.kind,frame,x,e.y+bob,h,e.dir>0);
     g.globalAlpha = 1;
     g.filter = "none";
     if (e.boss && !e.dying && (wardClosed(e) || e.wardBreak > 0)) {
@@ -834,6 +835,12 @@ function render() {
   else if (scene.type === "floor") hall(depth);
   else if (scene.type === "classroom") classroomInterior(depth);
   else if (!depth) battleBack();
+  drawCampusLight(cinematic);
+  if (scene.type === "classroom" && courseRun) {
+    drawScholarCourse();
+    if (courseSolved()) classroomScholar(scholarPoint(courseRun.id));
+  }
+  if (scene.type === "gate") entranceLight(650-cam,GROUND,sceneryTime);
   if (scene.type === "arena") {
     const x = 494 - cam;
     if (x > -85 && x < W + 85) label(subjects[scene.subject].room, x, 91, "#e9e4ca", "#485953", 9);

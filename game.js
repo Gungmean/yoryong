@@ -130,6 +130,8 @@ assets.spellFX = new Image();
 assets.spellFX.src = "assets/combat/pixelfx.webp";
 assets.victoryFX = new Image();
 assets.victoryFX.src = "assets/combat/victory-fx.webp";
+assets.campusFX = new Image();
+assets.campusFX.src = "assets/combat/campus-fx.webp";
 assets.scienceFX = new Image();
 assets.scienceFX.src = "assets/combat/science-attacks.webp";
 let panelSince = 0;
@@ -1470,6 +1472,7 @@ function step(dt) {
     if (p.stepDistance >= 34) {
       p.stepDistance -= 34;
       playEffect(footstepSound(p.y < GROUND));
+      if (!quietCombat()) combatEvent("footfall",p.x-p.face*6,p.y,.25,{dir:p.face});
     }
   } else if (!p.grounded) p.stepDistance = 0;
   if (keys.has("KeyA") || attackPointer !== null) attack();

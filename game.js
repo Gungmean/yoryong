@@ -547,11 +547,16 @@ function showQuest() {
             "</span></button>",
         )
         .join("") + (progress.learned.length ? '<h3 class="collection-heading">학자들의 실험 노트</h3>' +
-          progress.learned.map(lessonEntry).join("") : ""),
+          progress.learned.map(lessonEntry).join("") : "") +
+        `<details class="lesson-entry"><summary>진로 선택 과학 · 8과목</summary>
+          ${careerScience.map((course, id) => `<button class="rowbtn career-link" data-career="${id}">
+            <b>${course.subject}</b><span>${course.topic}</span></button>`).join("")}</details>`,
   );
   $("panel").querySelectorAll("[data-seal]").forEach(button => {
     button.onclick = () => showSeal(Number(button.dataset.seal));
   });
+  for (const button of $("panel").querySelectorAll("[data-career]"))
+    button.onclick = () => openCareerCourse(Number(button.dataset.career), panelBack);
 }
 const skillDetails = [
   "사과가 떨어지는 지점에 범위 피해",
@@ -755,9 +760,12 @@ function quiz(id) {
     return;
   }
   const lesson = scienceLessons[id];
+  // The biology courses keep their two experiments on photosynthesis and respiration.
+  const course = id < 4 ? careerScience[id] : null;
+  const question = course?.practice[0] ?? lesson.practice;
   function finish() {
     if (known) {
-      dialogue(s[0], "scholar" + id, lesson.practice.why, "대화 마치기");
+      dialogue(s[0], "scholar" + id, question.why, "대화 마치기");
       return;
     }
     progress.learned.push(id);
@@ -769,16 +777,17 @@ function quiz(id) {
     announceQuest(trialQuests[id]);
     const key = hasKey(id >> 1) ? "<br>두 시련을 마쳐 <b>" + subject.key + "</b>를 얻었다." : "";
     const slot = empty >= 0 ? "<br><kbd>" + slotKeys[empty] + "</kbd>에 장착했다." : "<br>스킬 배치에서 사용할 키를 고를 수 있다.";
-    dialogue(s[0], "scholar" + id, lesson.practice.why + "<br><b>「" + s[1] + "」</b> " + s[8] + key + slot, "대화 마치기");
+    dialogue(s[0], "scholar" + id, question.why + "<br><b>「" + s[1] + "」</b> " + s[8] + key + slot, "대화 마치기");
   }
   function practice() {
-    studyQuestion({ title: s[0] + " · " + lesson.topic, art: "scholar" + id,
-      question: lesson.practice, lessonId: id }, finish);
+    studyQuestion({ title: s[0] + " · " + (course?.subject ?? lesson.topic), art: "scholar" + id,
+      question, lessonId: id, course }, finish);
   }
   function ask() {
     studyQuestion({ title: s[0], art: "scholar" + id,
       question: { prompt: s[4], choices: s[5], answer: s[6], hint: quizNotes[id] } }, () => {
-      dialogue(s[0], "scholar" + id, [s[7], ...lesson.note].join("<br><br>"), "직접 풀어보기", practice);
+      const notes = course ? [s[7], course.notes[0]] : [s[7], ...lesson.note];
+      dialogue(s[0], "scholar" + id, notes.join("<br><br>"), "직접 풀어보기", practice);
     });
   }
   dialogue(s[0], "scholar" + id, s[3], "질문 듣기", ask);
@@ -1676,7 +1685,7 @@ const gameKeys = new Set([
 window.addEventListener("keydown", (e) => {
   if (modal === "quest" && e.code === "KeyJ") {
     e.preventDefault();
-    if (!e.repeat) closePanel();
+    if (!e.repeat) dismissPanel();
     return;
   }
   if (modal && e.key === "Tab") {

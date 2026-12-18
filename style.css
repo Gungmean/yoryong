@@ -469,6 +469,11 @@ kbd {
 .lesson-entry summary { cursor: pointer; min-height: 36px; padding-block: 8px; font-weight: bold; }
 .lesson-entry summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .lesson-entry p { font-family: var(--reading-font); margin-block: 3px 9px; line-height: 1.65; word-break: keep-all; }
+.career-notes { font-family: var(--reading-font); line-height: 1.65; word-break: keep-all; overflow-wrap: anywhere; }
+.career-notes p { margin: 0 0 10px; }
+[data-kind=quest] .career-notes .small { color: #d7c6a7; }
+.career-link { display: grid; gap: 4px; }
+.career-link span { font-family: var(--reading-font); font-weight: 500; }
 #overlay[data-kind=dialogue] {
   place-items: end center; padding: 0 max(12px,3vw) max(14px,env(safe-area-inset-bottom));
   background: linear-gradient(0deg,#111a2d96,transparent 48%);

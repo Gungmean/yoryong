@@ -217,39 +217,35 @@ function scienceWarning(trial) {
   return trial.brief;
 }
 
-function drawScienceStations(trial, color, warningRatio) {
+function drawScienceStations(trial, tone, letteringOnly = false) {
   const {phase, stations, radius} = trial;
   const picked = stations.find(station => Math.abs(player.x - station.x) <= radius);
   const pulse = phase === "active";
-  if (pulse) {
-    // The narrow floor strips mark where the room-wide surge is interrupted.
+  if (pulse && !letteringOnly) {
+    // The floor strips stop at the exact edges of the protected station.
     const gap = stations.find(station => station.safe).x - cam;
-    const left = Math.max(0, Math.min(W, gap - radius));
-    const right = Math.max(0, Math.min(W, gap + radius));
-    const height = quietCombat() ? 32 : 30 + Math.min(1, trial.charge / .28) * 117;
-    r(0, 0, left, GROUND, "#7a424020");
-    r(right, 0, W - right, GROUND, "#7a424020");
-    r(0, GROUND - height, left, height, "#8c4b4736");
-    r(right, GROUND - height, W - right, height, "#8c4b4736");
+    floorMark(-cam, gap - radius, GROUND + 8, "ember");
+    floorMark(gap + radius, worldWidth - cam, GROUND + 8, "ember");
+    const progress = clamp(trial.charge / .55, 0, 1);
+    if (!quietCombat() && progress < 1) {
+      for (const side of [-1, 1])
+        spellClip("fieldStep", progress, gap + side * (radius + 22 + progress * 35), GROUND + 7, .73, 1 - progress, side < 0);
+    }
   }
   for (const station of stations) {
     const x = station.x - cam;
     const resolved = pulse || phase === "result";
-    const tint = resolved ? station.safe ? "#a6ebcf" : "#eea18d" : color;
+    const stationTone = resolved ? station.safe ? "safe" : "ember" : tone;
     if (x < -radius || x > W + radius) continue;
-    const left = x - radius, width = radius * 2;
-    r(left, GROUND + 1, width, 4, "#262638");
-    r(left, GROUND + 1, width, station === picked ? 3 : 2, tint);
-    r(left, GROUND - 5, 2, 7, tint);
-    r(left + width - 2, GROUND - 5, 2, 7, tint);
-    if (phase === "prepare") r(left, GROUND + 4, width * warningRatio, 1, "#ffefae");
-    if (x < 5 || x > W - 5) continue;
-    const lines = station.label.split(" · ");
-    const plateWidth = 64, height = lines.length === 2 ? 30 : 17, top = GROUND - 111;
-    clearLetteringUnder(x - plateWidth / 2, top, plateWidth, height);
-    r(x - plateWidth / 2, top, plateWidth, height, "#272839");
-    r(x - plateWidth / 2, top, plateWidth, 1, tint);
-    word(station.name + " · " + lines[0], x, top + 9, 7, "#fff3dc");
-    if (lines[1]) word(lines[1], x, top + 22, 7, "#fff3dc");
+    if (!letteringOnly) {
+      g.save();
+      g.globalAlpha *= station === picked ? 1 : .77;
+      floorMark(x - radius, x + radius, GROUND, stationTone);
+      g.restore();
+    } else if (x >= 5 && x <= W - 5) {
+      const lines = station.label.split(" · ");
+      lines[0] = station.name + " · " + lines[0];
+      threatLabel(lines, x, GROUND - 111, "#fff3dc", stationTone);
+    }
   }
 }

@@ -166,9 +166,10 @@ function releaseBossMove(e) {
       {clip:"shearStop", delay, dir, plan:e.plan});
   }
   for (const zone of strikes) {
+    const cooling = zone.water != null && e.plan.trial?.stations.some(station => station.safe && station.x === zone.x);
     bossZones.push({
       ...zone, dir, id: move.id, rift: e.kind === 4, dmg: e.kind === 4 ? 19 : 14,
-      timer: -zone.delay, hit: false, struck: false, visualOnly: Boolean(e.plan.trial),
+      timer: -zone.delay, hit: false, struck: false, visualOnly: Boolean(e.plan.trial), cooling,
     });
   }
   if (e.plan.trial) beginSciencePulse(e);

@@ -592,17 +592,10 @@ function monsters() {
     g.filter = "none";
     if (e.boss && !e.dying && (wardClosed(e) || e.wardBreak > 0)) {
       const gone = e.wardBreak > 0 ? 1 - e.wardBreak / .65 : 0;
-      const spread = quietCombat() ? 0 : gone * 24;
-      const y = e.y - h * .51, rx = e.half + 12 + spread, ry = h * .53 + 4 + spread;
-      g.save();
-      g.globalAlpha = (1 - gone) * .86;
-      for (let i = 0; i < 6; i++) {
-        const a = i * Math.PI / 3;
-        const edge = [a + .08, a + .51, a + .96].map(t => [x + rx*Math.cos(t), y + ry*Math.sin(t)]);
-        fxLine(edge, subjects[e.kind].color, 3);
-        r(edge[1][0]-1, edge[1][1]-1, 3, 3, "#fff2d2");
-      }
-      g.restore();
+      const quiet = quietCombat();
+      const spread = quiet ? 0 : gone * 16;
+      spellClip("barrier" + e.kind, quiet ? .24 : (clock % 2.4) / 2.4,
+        x, e.y - h * .51, (e.half + 12 + spread) / 29, (1 - gone) * .59, false, (h * .52 + spread) / 29);
     }
     if (!e.boss && e.hp < e.max) {
       r(x - 10, e.y - h - 5, 20, 3, "#38333c");
@@ -650,7 +643,7 @@ function friendlyEffects() {
   }
   g.restore();
 }
-function drawThreatGround() {
+function drawThreatGround(scienceBoss) {
   for (const e of foes) if (e.boss && e.plan) {
     if (e.plan.liquidX != null && (e.plan.move.rule === "seismicTravel"
       ? e.warn > 0 || shots.some(shot => shot.wave)
@@ -667,14 +660,14 @@ function drawThreatGround() {
   }
   const mirrorShot = shots.find(s => s.mirror);
   if (mirrorShot) drawBattleMirror(mirrorShot.mirror, Math.floor(mirrorShot.age * 16));
+  if (scienceBoss) drawScienceStations(scienceBoss.plan.trial, subjectMarkTones[scienceBoss.kind]);
 }
-function threatEffects() {
+function threatEffects(scienceBoss) {
   for (const s of shots) {
     if (!s.team) continue;
     drawCombatShot(s);
   }
-  const scienceBoss = foes.find(e => e.boss && !e.dying && e.plan?.trial);
-  if (scienceBoss) drawScienceStations(scienceBoss.plan.trial, subjects[scienceBoss.kind].color, bossWarningProgress(scienceBoss));
+  if (scienceBoss) drawScienceStations(scienceBoss.plan.trial, subjectMarkTones[scienceBoss.kind], true);
   for (let t of texts) {
     word(String(t.n), t.x - cam + 1, t.y + 1, 19, "#493a35");
     word(String(t.n), t.x - cam, t.y, 19, "#ffe8a9");
@@ -858,14 +851,15 @@ function render() {
   drawWardTechniqueBack(cinematic);
   if (!cinematic) drawCombatGround();
   drawScienceBack();
-  drawThreatGround();
+  const scienceBoss = foes.find(e => e.boss && !e.dying && e.plan?.trial);
+  drawThreatGround(scienceBoss);
   monsters();
   chooseQuestLeg();
   if (!cinematic) friendlyEffects();
   character();
   drawWardActor(cinematic);
   drawWardTechniques(cinematic);
-  threatEffects();
+  threatEffects(scienceBoss);
   if (defeated) drawBossClearFront(defeated);
   if (!cinematic && !foes.some(e => e.boss && !e.dying)) drawQuestArrow(player.x - cam);
   g.restore();

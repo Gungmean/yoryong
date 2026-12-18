@@ -2,6 +2,18 @@
 
 const classroomProps = new Image();
 classroomProps.src = classroomPropAtlas.data;
+const instrumentCells = {
+  apple:[0, 0, 17, 16, 8, 9], weight:[19, 0, 17, 16, 7, 2],
+  mirror0:[39, 0, 22, 32, 11, 16], mirror1:[65, 0, 22, 32, 11, 16], mirror2:[91, 0, 22, 32, 11, 16],
+  america:[119, 0, 66, 80, 34, 12], africa:[190, 0, 76, 80, 40, 13],
+};
+
+function lessonInstrument(name, x, y) {
+  const [sx, sy, w, h, px, py] = instrumentCells[name];
+  const sheet = assets.fieldInstruments;
+  if (sheet.naturalWidth && x - px < W && x + w - px > 0)
+    drawFieldCell(sheet, sx, sy, w, h, px, py, x, y, 1, 1, false);
+}
 
 function lessonSprite(name,x,y,w,h) {
   const [sx,sy,sw,sh] = classroomPropAtlas.regions[name];
@@ -25,14 +37,6 @@ function lessonDesk(x,y,w,variation = 0) {
       x, y-16, w/132, (GROUND-y+16)/96, false);
 }
 
-function lessonApple(x,y) {
-  r(x-1,y-5,2,4,"#655341");
-  r(x,y-5,4,2,"#779454");
-  path([[x-5,y-1],[x-2,y-3],[x,y-2],[x+4,y-3],[x+6,y],[x+4,y+5],[x,y+6],[x-4,y+5]],"#872f2c");
-  r(x-3,y-1,6,5,"#cd5941");
-  r(x-2,y-1,2,2,"#ffd58e");
-}
-
 function weighScene(run, positions) {
   const [tree, scale] = positions;
   const lift = run.platforms[0], shelf = run.platforms[1];
@@ -42,8 +46,7 @@ function weighScene(run, positions) {
   lessonSprite("lift-rails",lx,GROUND-100);
   const weightY=236+(lift.homeY-lift.y)*.8;
   r(lx-29,231,1,weightY-231,"#b19473");
-  r(lx-34,weightY,11,10,"#6d6656");
-  r(lx-33,weightY,9,1,"#cbbe9b");
+  lessonInstrument("weight", lx - 30, weightY);
   lessonSprite("lift-deck",lx,lift.y,lift.w);
   lessonCabinet("lab-counter",scale,273,61);
   lessonSprite("balance",scale,236);
@@ -63,10 +66,10 @@ function weighScene(run, positions) {
   strokePixels([[tree-2,289],[tree-4,264],[tree+4,222]],"#a5774f",1);
   lessonSprite("apple-crown",tree,203);
   const drop=clamp((run.time-run.changedAt)/.36,0,1);
-  if (run.stage === 0) lessonApple(tree+14,231);
-  else if (run.stage === 1 && drop < 1) lessonApple(tree+14,231+75*drop**2);
-  else if (run.stage === 1) lessonApple(player.x-cam+player.face*17,player.y-24);
-  else lessonApple(scale+19,254+tilt);
+  if (run.stage === 0) lessonInstrument("apple", tree+14, 231);
+  else if (run.stage === 1 && drop < 1) lessonInstrument("apple", tree+14, 231+75*drop**2);
+  else if (run.stage === 1) lessonInstrument("apple", player.x-cam+player.face*17, player.y-24);
+  else lessonInstrument("apple", scale+19, 254+tilt);
 }
 
 function opticalScene(run, positions) {
@@ -83,12 +86,9 @@ function opticalScene(run, positions) {
   r(detector-4,225,5,1,"#e6d9aa");
   for (const [i,x,y] of [[0,a,241],[1,b,233]]) {
     lessonSprite("mirror-stand",x,y-3,25,279-y);
-    const span = [-11,5,12][run.settings[i]];
-    strokePixels([[x-8,y+span],[x+8,y-span]],"#485551",5);
-    strokePixels([[x-8,y+span],[x+8,y-span]],"#b7dbcf",2);
+    lessonInstrument("mirror" + run.settings[i], x, y);
   }
-  strokePixels(points,"#806046",4);
-  strokePixels(points,courseSolved() ? "#fff2aa" : "#f7cc84",2);
+  traceMarks(points, courseSolved() ? "safe" : "amber", {gap:5, width:8});
   if (courseSolved()) star(detector,226,4,"#fff7c0");
 }
 
@@ -231,15 +231,8 @@ function mapScene(run, positions) {
   for (const offset of [-1,0,1]) r(middle-149,y+29+offset*18,298,1,"#617a705c");
   const a=middle-33-(2-run.displaySettings[0])*31;
   const b=middle+32+(2-run.displaySettings[1])*31;
-  const america=[[a-33,y+3],[a-13,y-1],[a-3,y+6],[a+6,y+3],[a+20,y+9],[a+27,y+17],[a+31,y+23],
-    [a+25,y+29],[a+18,y+35],[a+13,y+45],[a+7,y+48],[a+3,y+60],[a-6,y+53],[a-10,y+35],[a-18,y+31],[a-29,y+16]];
-  const africa=[[b-34,y-1],[b-12,y-6],[b+10,y-4],[b+19,y+4],[b+34,y+14],[b+15,y+32],[b+8,y+52],
-    [b+2,y+57],[b-10,y+49],[b-15,y+36],[b-22,y+31],[b-34,y+29],[b-33,y+23],[b-39,y+17],[b-38,y+8]];
-  for (const [i, shape] of [america,africa].entries()) {
-    path(shape,i ? "#c5bc88" : "#caa56e");
-    strokePixels([...shape,shape[0]],i ? "#838462" : "#8c7657");
-    for (const [x,py] of shape.slice(2,13)) r(x+(i?-2:2),py+1,2,1,"#ebd49d");
-  }
+  lessonInstrument("america", a, y);
+  lessonInstrument("africa", b, y);
   for (const x of [left,right]) {
     lessonDesk(x,275,58,1);
     r(x-8,261,16,12,"#5e6456");
@@ -262,11 +255,8 @@ function tremorScene(run, positions) {
   if (run.pulse) {
     const t = clamp((run.time-run.pulse.t)/.52,0,1);
     if (t<1 && !quietCombat()) {
-      g.save();
-      g.globalAlpha=1-t;
       const x=run.pulse.x-cam, y=run.pulse.y-21;
-      fxArc(x,y,10+53*t,6+17*t,"#f6ce8c",0,Math.PI*2,2);
-      g.restore();
+      spellClip("fieldStep", t, x, y, .64, (1 - t) * .87, false, .54);
     }
   }
 }

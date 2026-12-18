@@ -35,6 +35,10 @@ Transparent pixel-art prop atlas for a 2D pixel boss battle. EXACT 3 columns by 
 
 ## 전투 중에 겹쳐 그리는 효과
 
+낙하점, 공격 구역, 계측기의 안전 칸은 [바닥 금속 표식 시트](../assets/combat/field-markers.webp)로 그립니다. 게임은 피격 구역의 좌우 경계에 맞춰 바닥 타일을 자르고, 위쪽 범위와 투사체 궤적에는 같은 팔레트의 작은 프레임을 배치합니다. 과학실의 거울·저울추·지도 그림은 [실험 소품 시트](../assets/combat/field-instruments.webp)를 사용합니다. 두 시트는 `python art/bake_field_markers.py`로 다시 만들 수 있습니다.
+
+보스 보호막은 PixelFX의 `holy/divine-shield`에서 다섯 과목별 색상으로 구운 [보호막 시트](../assets/combat/barrier-fx.webp)를 사용합니다. `node art/bake_pixelfx.mjs ../pixelfx --barriers`로 프레임과 좌표를 다시 만듭니다.
+
 교문의 꽃잎, 이동·착지, 학자와 보스의 충전·타격은 별도 [PixelFX 캠퍼스 시트](../assets/combat/campus-fx.webp)로 재생합니다. 고온·저온 시약은 PixelFX의 `water/geyser`를 각각 주황색과 청색으로 렌더링한 프레임을 사용합니다. `node art/bake_pixelfx.mjs ../pixelfx --campus`로 시트와 기준점을 다시 만듭니다.
 
 캠퍼스 시트에는 23종, 312프레임이 들어 있습니다. 보스의 예상 궤적과 낙하 구역은 캐릭터 뒤에 그립니다. 포물선의 바닥 표식은 구체가 나는 동안 유지되며 닿는 순간 착지 효과를 재생합니다. [전투 미리보기](combat-preview.webp)

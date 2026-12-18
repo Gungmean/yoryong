@@ -28,10 +28,11 @@ const spellAtlases = [
   [campusClips, assets.campusFX],
   [scholarSourceClips, assets.scholarSourceFX],
   [victoryClips, assets.victoryFX],
+  [barrierClips, assets.barrierFX],
 ];
 
 // The atlas keeps the pivot of each simulation. A narrow particle cell can have its pivot outside the cell.
-function spellClip(name, t, x, y, scale = 1, alpha = 1, flip = false) {
+function spellClip(name, t, x, y, scale = 1, alpha = 1, flip = false, scaleY = scale) {
   if (alpha <= 0) return;
   const atlas = spellAtlases.find(([clips]) => Object.hasOwn(clips, name));
   if (!atlas) return;
@@ -41,11 +42,11 @@ function spellClip(name, t, x, y, scale = 1, alpha = 1, flip = false) {
   const pose = reducedMotion.matches ? .29 : clamp(t, 0, 1);
   const i = Math.min(frames - 1, Math.floor(pose * frames));
   const left = x - (flip ? w - px : px) * scale;
-  if (left > W || left + w * scale < 0 || y - py * scale > H) return;
+  if (left > W || left + w * scale < 0 || y - py * scaleY > H) return;
   g.save();
   g.globalAlpha *= Math.min(1, alpha);
   drawFieldCell(sheet, (i % cols) * w, row + Math.floor(i / cols) * h, w, h,
-    px, py, x, y, scale, scale, flip);
+    px, py, x, y, scale, scaleY, flip);
   g.restore();
 }
 
@@ -188,7 +189,7 @@ function entranceLight(x, y, time) {
 
 function warningPath(e) {
   const { move, dir, start, end, strikes, mirror } = e.plan;
-  const color = e.kind === 4 ? "#edadff" : subjects[move.id].color;
+  const tone = subjectMarkTones[e.kind === 4 ? 4 : move.id];
   const t = bossWarningProgress(e);
   if (mirror) {
     drawMirrorCourse(mirror, dir, t);
@@ -196,18 +197,18 @@ function warningPath(e) {
   }
   if (e.plan.trial) return;
   if (move.rule === "projectile") {
-    for (const shot of e.plan.projectiles) drawProjectileCourse(shot, color);
+    for (const shot of e.plan.projectiles) drawProjectileCourse(shot);
     return;
   }
   if (move.rule === "seismicTravel") {
     const [front, shear] = e.plan.projectiles;
-    warningLane(front.x - cam, (dir > 0 ? worldWidth : 0) - cam, front.y, "#b2eaff", t, 13);
-    r(Math.min(shear.x, shear.stopX) - cam, GROUND - 4, Math.abs(shear.x - shear.stopX), 3, "#ffb872");
+    warningLane(front.x - cam, (dir > 0 ? worldWidth : 0) - cam, front.y, "water", 13);
+    floorMark(Math.min(shear.x, shear.stopX) - cam, Math.max(shear.x, shear.stopX) - cam, GROUND + 2, "amber");
     return;
   }
   for (const zone of strikes) drawBossZone({...zone, id:move.id, rift:e.kind === 4}, true, t);
   if (move.dash) {
-    warningLane(start - cam - dir * e.half * .56, end - cam + dir * e.half * .56, GROUND - 20, color, t, 19);
+    warningLane(start - cam - dir * e.half * .56, end - cam + dir * e.half * .56, GROUND - 20, "ember", 19);
     return;
   }
   const lanes = new Set();
@@ -217,21 +218,19 @@ function warningPath(e) {
     if (lanes.has(key)) continue;
     lanes.add(key);
     const x = e.x + aim * e.half * .72;
-    warningLane(x - cam, (aim < 0 ? 0 : worldWidth) - cam, GROUND - shot.height, color, t);
+    warningLane(x - cam, (aim < 0 ? 0 : worldWidth) - cam, GROUND - shot.height, tone);
   }
 }
 
-function warningLane(from, to, y, color, t, halfHeight = 15) {
+function warningLane(from, to, y, tone, halfHeight = 15) {
   const side = Math.sign(to - from);
   const first = Math.max(-14, Math.min(from, to));
   const last = Math.min(W + 14, Math.max(from, to));
   if (!side || first >= last) return;
-  r(first, y - halfHeight, last - first, halfHeight * 2, "#7c3b494c");
-  r(first, y - halfHeight, last - first, 1, color);
-  r(first, y + halfHeight - 1, last - first, 1, color);
-  const frame = quietCombat() ? 3 : Math.min(7, Math.floor(t * 8));
-  for (let x = first + 18; x < last - 7; x += 38)
-    bossStamp(30, frame, x, y, 31, 29, side < 0, .84);
+  traceMarks([[first, y - halfHeight], [last, y - halfHeight]], tone, {gap:19, width:9});
+  traceMarks([[first, y + halfHeight], [last, y + halfHeight]], tone, {gap:19, width:9});
+  for (let x = first + 15; x < last - 22; x += 44)
+    fieldMark("arrow", tone, x, y, 23, 23, side < 0);
 }
 
 const bossSpriteColors = ["#89defc", "#efb2f7", "#b4ec88", "#ffac6c", "#edafff"];
@@ -249,12 +248,12 @@ function drawGravityField(zone, progress, warning) {
 }
 
 function drawSeismicBed(plan) {
-  const left = Math.max(0, Math.min(plan.liquidX, plan.liquidEnd) - cam);
-  const right = Math.min(W, Math.max(plan.liquidX, plan.liquidEnd) - cam);
-  if (right - left < 4) return;
-  r(left, GROUND + 1, right - left, 8, "#35627ca0");
-  r(left, GROUND + 1, right - left, 1, "#a5e9f4");
-  if (right - left >= 44) threatLabel("액체층", (left + right) / 2, GROUND + 12, "#d6faff");
+  const left = Math.min(plan.liquidX, plan.liquidEnd) - cam;
+  const right = Math.max(plan.liquidX, plan.liquidEnd) - cam;
+  floorMark(left, right, GROUND + 7, "water", "liquid");
+  const visibleLeft = Math.max(0, left), visibleRight = Math.min(W, right);
+  if (visibleRight - visibleLeft >= 40)
+    threatLabel("액체층", (visibleLeft + visibleRight) / 2, GROUND + 14, "#d6faff", "water");
 }
 
 function drawBattleMirror(mirror, frame) {
@@ -269,17 +268,9 @@ function drawMirrorCourse(mirror, dir, progress) {
   const x = mirror.x - cam, y = mirror.y;
   const start = [x - dir * mirror.span, y - mirror.span * mirror.slope];
   const end = [x + dir * mirror.span, start[1]];
-  g.save();
-  g.setLineDash([5, 6]);
-  fxLine([start, [x, y]], "#291f427c", 4);
-  fxLine([start, [x, y]], "#ace8ff", 2);
-  if (mirror.angle) {
-    fxLine([[x, y], end], "#291f427c", 4);
-    fxLine([[x, y], end], "#ffc982", 2);
-  }
-  g.setLineDash([2, 4]);
-  fxLine([[x, y - (mirror.angle ? 72 : 48)], [x, y]], "#eee6c7", 1);
-  g.restore();
+  traceMarks([start, [x, y]], "water");
+  if (mirror.angle) traceMarks([[x, y], end], "amber");
+  traceMarks([[x, y - (mirror.angle ? 72 : 48)], [x, y]], "paper", {gap:11, width:4});
   if (mirror.angle && x >= 62 && x <= W - 62) {
     threatLabel("법선", x, y - 86, "#e8f5ff");
     for (const side of [-1, 1]) threatLabel(mirror.angle + "°", x + side * 27, y - 43, "#fff1d2");
@@ -308,7 +299,7 @@ function drawBossZone(zone, warning, t) {
   const topX = zoneCenterAtHeight(zone, zone.height) - cam;
   if (warning && zone.warm != null && (x < 32 || x > W - 32)) {
     const text = x < 32 ? "← " + zone.marker : zone.marker + " →";
-    threatLabel(text, x, y - zone.height - 40, zone.warm ? "#ffc28e" : "#a3e4f5");
+    threatLabel(text, x, y - zone.height - 43, zone.warm ? "#ffc28e" : "#a3e4f5", zone.warm ? "ember" : "water");
   }
   if (Math.max(x, topX) + zone.radius < -10 || Math.min(x, topX) - zone.radius > W + 10) return;
   if (zone.field) {
@@ -317,40 +308,31 @@ function drawBossZone(zone, warning, t) {
   }
   const left = x - zone.radius, right = x + zone.radius, top = y - zone.height;
   const kind = zone.rift ? 4 : zone.id;
+  const tone = zone.warm === true ? "ember" : zone.warm === false ? "water" : subjectMarkTones[kind];
   const color = zone.wave === "P" ? "#b2eaff" : zone.wave === "S" ? "#ffb872"
     : zone.warm === true ? "#ffc28e" : zone.warm === false ? "#a3e4f5" : bossSpriteColors[kind];
   const row = kind * 4 + (zone.height <= 43 ? 2 : 0) + Number(!warning);
   const progress = warning ? t : clamp(zone.timer / zone.linger, 0, 1);
   const frame = quietCombat() ? (warning ? 3 : 2) : Math.min(7, Math.floor(progress * 8));
   const opacity = warning ? .66 : Math.min(1, (zone.linger - zone.timer) * 12);
-  if (zone.bend) {
+  if (!warning && zone.bend) {
     g.save();
     g.transform(1, 0, -zone.bend / zone.height, 1, zone.bend * y / zone.height, 0);
   }
   if (warning) {
-    const wash = zone.warm === false || zone.lit === false ? "#5592a22c"
-      : zone.lit === true ? "#a89c592e" : "#af655132";
-    r(left, top, width, zone.height, wash);
-    r(left, top, 7, 2, color);
-    r(right - 7, top, 7, 2, color);
+    floorMark(left, right, y, tone);
+    if (zone.height >= 24) zoneCorners(left, right, top, y, zone.bend ?? 0, tone);
+  } else {
+    if (!drawScienceStrike(zone, frame, opacity))
+      bossStamp(row, frame, x, top + zone.height / 2, width, zone.height, false, opacity);
+    if (zone.bend) g.restore();
   }
-  if (warning ? !zone.marker : !drawScienceStrike(zone, frame, opacity))
-    bossStamp(row, frame, x, top + zone.height / 2, width, zone.height, false, opacity);
-  // These marks use the exact same bounds as collision.
-  if (warning) {
-    r(left, top, 1, zone.height, color + "99");
-    r(right - 1, top, 1, zone.height, color + "99");
-  }
-  r(left, y - 2, width, 2, color);
-  if (zone.bend) g.restore();
   if ((warning && zone.marker) || (!warning && zone.wave)) {
     const text = warning ? zone.marker : zone.wave + "파";
-    if (x >= 32 && x <= W - 32) threatLabel(text, x, Math.min(top - 18, GROUND - 86), color);
+    if (x >= 32 && x <= W - 32) threatLabel(text, x, Math.min(top - 18, GROUND - 86), color, tone);
   } else if (warning && zone.beat) {
     const tagX = left + 11, tagY = top - 14;
-    r(tagX - 9, tagY, 18, 15, "#281c31");
-    r(tagX - 9, tagY, 18, 2, color);
-    word(String(zone.beat), tagX, tagY + 8, 10, "#fff4d9");
+    threatLabel(String(zone.beat), tagX, tagY - 4, "#fff4d9", tone);
   }
 }
 
@@ -373,31 +355,8 @@ function groundWave(e, x, y, t) {
   } else {
     spellClip("reactionSeal", t, x, y - 2, 1.04, .87);
   }
-  fxArc(x, y, reach, 4 + reach * 0.065, color, 0, Math.PI * 2, core ? 3 : 2);
-  fxArc(x, y - 2, reach * 0.84, 3 + reach * 0.035, "#fff3bd", Math.PI, Math.PI * 2);
   for (const side of [-1, 1]) {
-    const edge = x + side * reach;
-    const zig = [
-      [x, y],
-      [x + side * reach * 0.24, y - 3],
-      [x + side * reach * 0.4, y + 2],
-      [x + side * reach * 0.61, y - 4],
-      [x + side * reach * 0.73, y],
-      [edge, y - 3],
-    ];
-    fxLine(zig, "#67384b", 5);
-    fxLine(zig, color, 2);
-    const spike = (1 - t) * (core ? 36 : 21);
-    path(
-      [
-        [edge - side * 19, y],
-        [edge - side * 6, y - spike * 0.38],
-        [edge + side * 4, y - spike],
-        [edge + side * 2, y - 4],
-        [edge + side * 9, y - 1],
-      ],
-      color,
-    );
+    spellClip("fieldStep", t, x + side * reach, y, core ? .8 : .51, .83, side < 0);
   }
   const frame = Math.min(7, Math.floor(t * 8));
   if (core) {

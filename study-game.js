@@ -23,34 +23,15 @@ function openCareerCourse(id, journalBack) {
   show("quest", course.subject, `<section aria-labelledby="career-topic">
     <h3 id="career-topic" class="collection-heading">${course.topic}</h3>
     ${careerNotes(course)}
-    ${course.practice.map((_, i) => `<button class="rowbtn" data-career-practice="${i}">자료 해석 ${i + 1}</button>`).join("")}
     <button class="rowbtn" id="career-journal">모험 일지로 돌아가기</button></section>`);
   panelBack = returnToJournal;
   $("career-journal").onclick = returnToJournal;
-  for (const button of $("panel").querySelectorAll("[data-career-practice]")) {
-    button.onclick = () => {
-      const i = Number(button.dataset.careerPractice);
-      const question = course.practice[i];
-      const review = () => {
-        openCareerCourse(id, journalBack);
-        $("panel").querySelector(`[data-career-practice="${i}"]`).focus();
-      };
-      studyQuestion({title:course.subject + " · 자료 해석 " + (i + 1), art:"hero", question, course}, () => {
-        show("quiz", course.subject, `<p class="quiz-question">${question.why}</p>
-          <button class="rowbtn" id="career-review">과목 노트로 돌아가기</button>`);
-        $("career-review").onclick = review;
-        panelBack = review;
-      });
-      panelBack = review;
-    };
-  }
 }
 
-function studyQuestion({ title, art, question, lessonId, course }, onCorrect) {
+function studyQuestion({ title, art, question, lessonId }, onCorrect) {
   const choices = question.choices.map((choice, i) =>
     `<button class="opt" data-answer="${i}"><kbd>${i+1}</kbd>${choice}</button>`).join("");
-  const extra = course ? `<details class="lesson-entry"><summary>${course.subject} 노트</summary>${careerNotes(course)}</details>`
-    : lessonId == null ? "" : lessonEntry(lessonId);
+  const extra = lessonEntry(lessonId);
   show("quiz", title, `<div class="conversation"><img class="portrait" src="${portraitPath(art)}" alt="">
     <div><p class="quiz-question">${question.prompt}</p></div></div>
     ${choices}<p class="quiz-note" role="status"></p>${extra}`);
@@ -72,13 +53,6 @@ function studyQuestion({ title, art, question, lessonId, course }, onCorrect) {
 }
 
 const classroomWardMarks = [72, 35], rooftopWardMarks = [80, 60, 38, 18];
-const careerWardQuestions = [
-  [careerScience[0].practice[1], careerScience[1].practice[1]],
-  [careerScience[2].practice[1], careerScience[3].practice[1]],
-  [null, careerScience[4].practice[1]],
-  [careerScience[6].practice[0], null],
-  [null, careerScience[5].practice[1], null, careerScience[7].practice[1]],
-];
 const wardThresholds = kind => kind === 4 ? rooftopWardMarks : classroomWardMarks;
 const nextWard = boss => (boss.openStudy ?? -1) + 1;
 const studyFloor = boss => Math.floor(boss.max * (wardThresholds(boss.kind)[nextWard(boss)] ?? 0) / 100);
@@ -146,7 +120,7 @@ function updateWardTimer(dt) {
 function challengeWard(boss) {
   const round = nextWard(boss);
   const stages = bossStudies[boss.kind];
-  const question = careerWardQuestions[boss.kind][round] ?? stages[round][1];
+  const [, question] = stages[round];
   contactPause = 0;
   boss.wardBreak = 0;
   wardAttempt = { boss, time: wardTimeLimit };

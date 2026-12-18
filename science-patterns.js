@@ -41,7 +41,7 @@ function planStandardAttack(plan, boss) {
       // With equal vertical launch speeds, both projectiles reach the floor together.
       plan.projectiles = landings.map(target => ({
         x, y, vx:(target - x) / flight, vy:(GROUND - y) / flight - .5 * gravity * flight,
-        gravity, flight, life:flight + .1, rx:19, ry:14,
+        gravity, flight, landingX:target, life:flight + .1, rx:24, ry:14,
       }));
       break;
     }
@@ -67,7 +67,7 @@ function planStandardAttack(plan, boss) {
     }
     case "seismicTravel": {
       const roomAhead = dir > 0 ? worldWidth - boss.x : boss.x;
-      if (roomAhead < 286) plan.dir = -dir;
+      if (roomAhead < boss.half * .58 + (move.deep ? 166 : 96) + 124) plan.dir = -dir;
       const aim = plan.dir, x = boss.x + aim * boss.half * .58;
       const stopX = x + aim * (move.deep ? 166 : 96);
       const far = aim > 0 ? worldWidth - x : x;

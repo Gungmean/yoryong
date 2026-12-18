@@ -34,6 +34,8 @@ if (campus) {
   clip("fieldHurt", "impacts/hit-spark", .012, .43, 10, {palette:palettes.strata,height:16,seed:6}, 0, -16);
   clip("fieldRift", "spawn/spawn-portal", .68, 2.75, 14, {palette:palettes.reaction,width:24,seed:12});
   clip("fieldPetals", "weather/cherry-blossoms", 0, 9.48, 18, {seed:5}, 0, 0, "front");
+  clip("warmGeyser", "water/geyser", 1.32, 3.37, 14, {height:86, palette:palettes.strata});
+  clip("coolGeyser", "water/geyser", 1.32, 3.37, 14, {height:86, palette:palettes.orbit});
   for (const [i,palette] of Object.values(palettes).entries()) {
     clip("fieldCharge"+i, "arcane/spell-charge", .12, 1.52, 12, {palette,seed:17+i});
     clip("fieldContact"+i, "impacts/crit-hit", .015, .83, 12, {palette,height:26,seed:20+i}, 0, -26);
@@ -116,7 +118,7 @@ for (const c of clips) {
   const cw = right - left + 1, ch = bottom - top + 1;
   if (cw <= 0 || ch <= 0) throw Error("Empty clip " + c.name);
   // Wrap wide sequences to keep both atlas dimensions within mobile texture limits.
-  const cols = Math.min(frames.length, Math.floor(2048 / cw));
+  const cols = Math.min(frames.length, Math.floor((campus ? 2304 : 2048) / cw));
   layout[c.name] = [height, cw, ch, ox + c.dx - left, oy + c.dy - top, cols, frames.length];
   rows.push({ frames, left, top, w, cw, ch, cols, y: height });
   width = Math.max(width, cols * cw);

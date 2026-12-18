@@ -152,7 +152,7 @@ function releaseBossMove(e) {
   if (move.signature) e.usedSignature = true;
   e.action = .47;
   e.dir = dir;
-  combatEvent("bossRelease", e.x, e.y, .48, { id: move.id, dir, rift: e.kind === 4, scale: e.height / 120 });
+  combatEvent("bossRelease", e.x, e.y, .48, { id: move.id, dir, rift: e.kind === 4, scale: e.height / 120, rule:move.rule });
   for (const entry of move.bolts || []) e.bolts.push({ bolt: entry, dir, id: move.id, remaining: entry.delay });
   for (const shot of projectiles || []) pushBossShot(e, move.id, shot);
   if (mirror) {

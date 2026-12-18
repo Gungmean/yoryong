@@ -131,7 +131,7 @@ assets.spellFX.src = "assets/combat/pixelfx.webp";
 assets.victoryFX = new Image();
 assets.victoryFX.src = "assets/combat/victory-fx.webp";
 assets.campusFX = new Image();
-assets.campusFX.src = "assets/combat/campus-fx.webp?v=surge";
+assets.campusFX.src = "assets/combat/campus-fx.webp?v=field-review";
 assets.scholarSourceFX = new Image();
 assets.scholarSourceFX.src = "assets/combat/scholar-source-fx.webp?v=pixelfx-originals";
 assets.scienceFX = new Image();
@@ -581,7 +581,7 @@ function showEquip(activeSlot = 0) {
     const s = scholars[id], index = progress.slots.indexOf(id);
     const state = index < 0 ? "장착" : index === activeSlot ? "장착 중" : slotKeys[index] + "에서 교환";
     return `<button class="skill-choice" data-skill="${id}" aria-pressed="${id === equipped}">
-      <img src="${imageFor(id)}" alt=""><span><b>${s[1]}</b><small>${id === 6 ? "" : "피해 " + s[9] + " · "}MP 7 · 재사용 ${s[10]}초</small><small>${skillDetails[id]}</small></span><em>${state}</em></button>`;
+      <img src="${imageFor(id)}" alt=""><span><b>${s[1]}</b><small>${id === 6 ? "" : "피해 " + s[6] + " · "}MP 7 · 재사용 ${s[7]}초</small><small>${skillDetails[id]}</small></span><em>${state}</em></button>`;
   }).join("");
   show("equip", "스킬 배치",
     `<div class="sockets" role="group" aria-label="배치할 슬롯">${sockets}</div>
@@ -751,7 +751,7 @@ function quiz(id) {
     dialogue(
       s[0],
       "scholar" + id,
-      s[7] +
+      s[4] +
         (progress.cleared.includes(id >> 1) ? ""
           : hasKey(id >> 1) ? "<br><small>열쇠를 쓸 곳 · 1층 " + subject.lab + "</small>"
           : "<br><small>같은 층의 학자 · " + nextRoom + " · " + scholars[other][0] + "</small>"),
@@ -760,12 +760,11 @@ function quiz(id) {
     return;
   }
   const lesson = scienceLessons[id];
-  // The biology courses keep their two experiments on photosynthesis and respiration.
-  const course = id < 4 ? careerScience[id] : null;
-  const question = course?.practice[0] ?? lesson.practice;
+  const question = classroomChecks[id] ?? lesson.practice;
+  const explanation = question?.why ?? s[4];
   function finish() {
     if (known) {
-      dialogue(s[0], "scholar" + id, question.why, "대화 마치기");
+      dialogue(s[0], "scholar" + id, explanation, "대화 마치기");
       return;
     }
     progress.learned.push(id);
@@ -777,20 +776,15 @@ function quiz(id) {
     announceQuest(trialQuests[id]);
     const key = hasKey(id >> 1) ? "<br>두 시련을 마쳐 <b>" + subject.key + "</b>를 얻었다." : "";
     const slot = empty >= 0 ? "<br><kbd>" + slotKeys[empty] + "</kbd>에 장착했다." : "<br>스킬 배치에서 사용할 키를 고를 수 있다.";
-    dialogue(s[0], "scholar" + id, question.why + "<br><b>「" + s[1] + "」</b> " + s[8] + key + slot, "대화 마치기");
+    dialogue(s[0], "scholar" + id, explanation + "<br><b>「" + s[1] + "」</b> " + s[5] + key + slot, "대화 마치기");
   }
-  function practice() {
-    studyQuestion({ title: s[0] + " · " + (course?.subject ?? lesson.topic), art: "scholar" + id,
-      question, lessonId: id, course }, finish);
+  if (!question) {
+    finish();
+    return;
   }
-  function ask() {
-    studyQuestion({ title: s[0], art: "scholar" + id,
-      question: { prompt: s[4], choices: s[5], answer: s[6], hint: quizNotes[id] } }, () => {
-      const notes = course ? [s[7], course.notes[0]] : [s[7], ...lesson.note];
-      dialogue(s[0], "scholar" + id, notes.join("<br><br>"), "직접 풀어보기", practice);
-    });
-  }
-  dialogue(s[0], "scholar" + id, s[3], "질문 듣기", ask);
+  dialogue(s[0], "scholar" + id, s[3], "관찰 결과 확인", () => {
+    studyQuestion({ title: scholarCourses[id].name, art: "scholar" + id, question, lessonId: id }, finish);
+  });
 }
 function labChoice(name) {
   const ids = name === "물리지학실" ? [0, 3] : [1, 2];
@@ -1313,7 +1307,7 @@ function cast(slot) {
   player.castTime = 0.42;
   completePractice(4);
   mp -= 7;
-  cool[id] = scholars[id][10];
+  cool[id] = scholars[id][7];
   const dir = player.face,
     x = player.x,
     y = player.y - 24,
@@ -1331,7 +1325,7 @@ function cast(slot) {
     life: 0.46,
   });
   playEffect(skillSounds[id].cast);
-  const dmg = scholars[id][9];
+  const dmg = scholars[id][6];
   if ([0, 2].includes(id)) {
     shots.push({
       id,
@@ -1539,10 +1533,19 @@ function step(dt) {
       if (s.trail.length > 8) s.trail.pop();
     }
     if (s.gravity) {
+      if (s.age >= s.flight) {
+        if (Math.abs(p.x - s.landingX) < s.rx && p.y > GROUND - 29) hurt(s.dmg);
+        combatEvent("arcLanding", s.landingX, GROUND, .48, {dir:Math.sign(s.vx) || 1});
+        playEffect(bossImpactSounds[s.id], .8);
+        s.life = 0;
+        if (modal && !reading) break;
+        continue;
+      }
       const {x, y} = projectilePoint(s, dt);
       s.x = x;
       s.y = y;
       s.vy += s.gravity * dt;
+      continue;
     } else {
       s.x += s.vx * dt;
       s.y += s.vy * dt;

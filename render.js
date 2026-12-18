@@ -526,7 +526,7 @@ function character() {
   drawFieldActor("hero", frame, x, p.y - bob, 60, f);
   g.filter = "none";
   const targetHere = besideQuestTarget();
-  if (!near || (near.type === "scholar" && targetHere))
+  if (!["arena", "roof"].includes(scene.type) && (!near || (near.type === "scholar" && targetHere)))
     label("요룡이", x, p.y + 5, "#fff4db", "#2c303b", 8);
   if (near) {
     let action = near.name;
@@ -650,8 +650,7 @@ function friendlyEffects() {
   }
   g.restore();
 }
-function threatEffects() {
-  // Threat outlines and enemy cores sit over the player and friendly effects.
+function drawThreatGround() {
   for (const e of foes) if (e.boss && e.plan) {
     if (e.plan.liquidX != null && (e.plan.move.rule === "seismicTravel"
       ? e.warn > 0 || shots.some(shot => shot.wave)
@@ -666,9 +665,12 @@ function threatEffects() {
     if (zone.trial || (zone.visualOnly && zone.timer < 0)) continue;
     drawBossZone(zone, zone.timer < 0, zone.timer < 0 ? 1 + zone.timer / zone.delay : 1);
   }
+  const mirrorShot = shots.find(s => s.mirror);
+  if (mirrorShot) drawBattleMirror(mirrorShot.mirror, Math.floor(mirrorShot.age * 16));
+}
+function threatEffects() {
   for (const s of shots) {
     if (!s.team) continue;
-    if (s.mirror) drawBattleMirror(s.mirror, Math.floor(s.age * 16));
     drawCombatShot(s);
   }
   const scienceBoss = foes.find(e => e.boss && !e.dying && e.plan?.trial);
@@ -856,6 +858,7 @@ function render() {
   drawWardTechniqueBack(cinematic);
   if (!cinematic) drawCombatGround();
   drawScienceBack();
+  drawThreatGround();
   monsters();
   chooseQuestLeg();
   if (!cinematic) friendlyEffects();
@@ -864,7 +867,7 @@ function render() {
   drawWardTechniques(cinematic);
   threatEffects();
   if (defeated) drawBossClearFront(defeated);
-  if (!cinematic) drawQuestArrow(player.x - cam);
+  if (!cinematic && !foes.some(e => e.boss && !e.dying)) drawQuestArrow(player.x - cam);
   g.restore();
   ink.restore();
   if (cinematic || stage.hasAttribute("data-ward-cinematic")) drawWardPresentation(cinematic);

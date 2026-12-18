@@ -19,6 +19,13 @@ function scienceStamp(clip, frame, x, y, scaleX, scaleY, flip = false, alpha = 1
   return true;
 }
 
+function drawArcTarget(shot) {
+  const x = shot.landingX - cam, left = x - shot.rx, width = shot.rx * 2;
+  r(left, GROUND - 1, width, 5, "#5c4239aa");
+  r(left, GROUND, width, 2, "#ffc990");
+  for (const edge of [left, left + width - 2]) r(edge, GROUND - 4, 2, 8, "#ffe1ad");
+}
+
 function drawProjectileCourse(shot, color) {
   const points = Array.from({length:19}, (_, i) => {
     const {x, y} = projectilePoint(shot, shot.flight * i / 18);
@@ -26,12 +33,21 @@ function drawProjectileCourse(shot, color) {
   });
   g.save();
   g.setLineDash([4, 5]);
-  fxLine(points, "#23324b", 5);
-  fxLine(points, color, 2);
+  fxLine(points, "#293648ad", 3);
+  fxLine(points, color, 1);
   g.restore();
-  const [x] = points.at(-1);
-  r(x - shot.rx, GROUND - 3, shot.rx * 2, 3, "#ffd3a2");
-  if (x > 27 && x < W - 27) label("낙하", x, GROUND + 25, "#fff0d2", "#413248", 8);
+  drawArcTarget(shot);
+}
+
+function threatLabel(text, x, y, color) {
+  const size = 8;
+  const height = Math.ceil(fieldFont(size)) + 4;
+  const width = Math.ceil(ink.measureText(text).width / inkScaleX) + 10;
+  const left = clamp(x - width / 2, 3, Math.max(3, W - width - 3));
+  clearLetteringUnder(left, y, width, height);
+  r(left, y, width, height, "#242a35e8");
+  r(left + 1, y + height - 1, width - 2, 1, color);
+  word(text, left + width / 2, y + height / 2, size, color);
 }
 
 function drawGrowthLamp(lamp) {
@@ -42,7 +58,7 @@ function drawGrowthLamp(lamp) {
   r(x - 2, y - 23, 4, 21, shade);
   path([[x - 5, y - 4], [x + 5, y - 4], [x + 10, y + 7], [x - 10, y + 7]], shade);
   r(x - 9, y + 5, 18, 3, light);
-  if (x >= 25 && x <= W - 25) label("빛", x, y - 37, light, shade, 8);
+  if (x >= 12 && x <= W - 12) threatLabel("빛", x, y - 34, light);
 }
 
 function drawTravelingWave(shot, frame) {
@@ -51,7 +67,7 @@ function drawTravelingWave(shot, frame) {
   const x = shot.x - cam;
   const drawn = scienceStamp(clip, quietCombat() ? 2 : frame, x, GROUND,
     shot.rx / 43, .66, shot.vx < 0);
-  if (x >= 20 && x <= W - 20) label(shot.wave + "파", x, GROUND - 46, color, "#34304a", 8);
+  if (x >= 14 && x <= W - 14) threatLabel(shot.wave + "파", x, GROUND - 47, color);
   return drawn;
 }
 
@@ -79,7 +95,7 @@ function drawScienceBack() {
     if (zone.collapse) {
       scienceStamp("fracture", frame, x, GROUND, 3.08, 1.26, false, fade * .97);
       spellClip("fieldSurge0",t,x,GROUND,1.24,fade*.58);
-    } else if (zone.water || zone.warm != null) {
+    } else if (zone.water) {
       scienceStamp("foamWake", frame, x, GROUND, 1.75, zone.height / 57, false, fade * .87);
     } else if (zone.lit && !zone.bend) {
       scienceStamp("sunshaft", frame, x, GROUND, 1.38, 1.83, false, fade * .89);
@@ -87,6 +103,7 @@ function drawScienceBack() {
       scienceStamp("fracture",frame,x,GROUND,1.23,.58,zone.dir<0,fade*.61);
     }
   }
+  for (const shot of shots) if (shot.gravity) drawArcTarget(shot);
   for (const e of effects) if (e.type === "scienceFx") drawScienceResidue(e);
 }
 
@@ -96,6 +113,11 @@ function drawScienceStrike(zone, frame, opacity) {
   if (zone.wave) {
     return scienceStamp(zone.wave === "P" ? "pWave" : "sWave", frame, x, GROUND,
       radius / 65, height / 47, zone.dir < 0, opacity);
+  }
+  if (zone.warm != null && assets.campusFX.naturalWidth) {
+    const t = quiet ? .21 : zone.timer / zone.linger;
+    spellClip(zone.warm ? "warmGeyser" : "coolGeyser", t, x, GROUND, .96, opacity);
+    return true;
   }
   const foam = zone.water || zone.warm != null;
   const clip = zone.collapse ? "collapse" : foam ? "foam"
@@ -115,10 +137,7 @@ function drawScienceResidue(e) {
   const frame = quiet ? 2 : Math.min(7, Math.floor(t * 8));
   const reflected = e.clip === "reflection" && !quiet;
   const scale = reflected ? 2.12 : 1;
-  if (reflected) {
-    scienceStamp("fracture", frame, e.x - cam, e.y + 1, 2.81, 1.05, false, alpha * .80);
-    spellClip("fieldContact0",t,e.x-cam,e.y,1.21,alpha*.71,e.dir<0);
-  }
+  if (reflected) spellClip("fieldContact0",t,e.x-cam,e.y,.8,alpha*.62,e.dir<0);
   scienceStamp(e.clip, frame, e.x - cam, e.y, scale, scale * (e.slope ?? 1), e.dir < 0, alpha);
 }
 

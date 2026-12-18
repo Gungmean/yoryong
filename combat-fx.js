@@ -252,9 +252,9 @@ function drawSeismicBed(plan) {
   const left = Math.max(0, Math.min(plan.liquidX, plan.liquidEnd) - cam);
   const right = Math.min(W, Math.max(plan.liquidX, plan.liquidEnd) - cam);
   if (right - left < 4) return;
-  r(left, GROUND + 1, right - left, 13, "#35627caa");
-  r(left, GROUND + 1, right - left, 2, "#a5e9f4");
-  if (right - left >= 44) label("액체층", clamp(plan.liquidX - cam + plan.dir * 37, left + 22, right - 22), GROUND + 21, "#d6faff", "#25465b", 8);
+  r(left, GROUND + 1, right - left, 8, "#35627ca0");
+  r(left, GROUND + 1, right - left, 1, "#a5e9f4");
+  if (right - left >= 44) threatLabel("액체층", (left + right) / 2, GROUND + 12, "#d6faff");
 }
 
 function drawBattleMirror(mirror, frame) {
@@ -263,7 +263,6 @@ function drawBattleMirror(mirror, frame) {
     r(x - 19, mirror.y + 1, 38, 6, "#685485");
     r(x - 19, mirror.y, 38, 2, "#e6f9ff");
   }
-  if (x >= 22 && x <= W - 22) label("거울", x, GROUND + 21, "#d8faff", "#493461", 8);
 }
 
 function drawMirrorCourse(mirror, dir, progress) {
@@ -272,18 +271,18 @@ function drawMirrorCourse(mirror, dir, progress) {
   const end = [x + dir * mirror.span, start[1]];
   g.save();
   g.setLineDash([5, 6]);
-  fxLine([start, [x, y]], "#291f427c", 7);
-  fxLine([start, [x, y]], "#ace8ff", 3);
+  fxLine([start, [x, y]], "#291f427c", 4);
+  fxLine([start, [x, y]], "#ace8ff", 2);
   if (mirror.angle) {
-    fxLine([[x, y], end], "#291f427c", 7);
-    fxLine([[x, y], end], "#ffc982", 3);
+    fxLine([[x, y], end], "#291f427c", 4);
+    fxLine([[x, y], end], "#ffc982", 2);
   }
   g.setLineDash([2, 4]);
   fxLine([[x, y - (mirror.angle ? 72 : 48)], [x, y]], "#eee6c7", 1);
   g.restore();
   if (mirror.angle && x >= 62 && x <= W - 62) {
-    label("법선", x, y - 86, "#e8f5ff", "#25384a", 8);
-    for (const side of [-1, 1]) label(mirror.angle + "°", x + side * 24, y - 33, "#fff1d2", "#383046", 8);
+    threatLabel("법선", x, y - 86, "#e8f5ff");
+    for (const side of [-1, 1]) threatLabel(mirror.angle + "°", x + side * 27, y - 43, "#fff1d2");
   }
   if (!quietCombat()) {
     const travel = (progress - 1) * mirror.span;
@@ -307,6 +306,10 @@ function bossStamp(row, frame, x, y, width, height, flip = false, alpha = 1) {
 function drawBossZone(zone, warning, t) {
   const x = zone.x - cam, y = GROUND, width = zone.radius * 2;
   const topX = zoneCenterAtHeight(zone, zone.height) - cam;
+  if (warning && zone.warm != null && (x < 32 || x > W - 32)) {
+    const text = x < 32 ? "← " + zone.marker : zone.marker + " →";
+    threatLabel(text, x, y - zone.height - 40, zone.warm ? "#ffc28e" : "#a3e4f5");
+  }
   if (Math.max(x, topX) + zone.radius < -10 || Math.min(x, topX) - zone.radius > W + 10) return;
   if (zone.field) {
     drawGravityField(zone, warning ? t : zone.timer / zone.linger, warning);
@@ -325,25 +328,24 @@ function drawBossZone(zone, warning, t) {
     g.transform(1, 0, -zone.bend / zone.height, 1, zone.bend * y / zone.height, 0);
   }
   if (warning) {
-    const wash = zone.warm === false || zone.lit === false ? "#40828e44"
-      : zone.lit === true ? "#b79b5444" : "#ad554a47";
+    const wash = zone.warm === false || zone.lit === false ? "#5592a22c"
+      : zone.lit === true ? "#a89c592e" : "#af655132";
     r(left, top, width, zone.height, wash);
-    if (zone.marker) {
-      r(left, top, 7, 2, color);
-      r(right - 7, top, 7, 2, color);
-    }
+    r(left, top, 7, 2, color);
+    r(right - 7, top, 7, 2, color);
   }
   if (warning ? !zone.marker : !drawScienceStrike(zone, frame, opacity))
     bossStamp(row, frame, x, top + zone.height / 2, width, zone.height, false, opacity);
   // These marks use the exact same bounds as collision.
-  const edge = warning && zone.warm == null ? "#ffc69f" : color;
-  r(left, top, 1, zone.height, edge);
-  r(right - 1, top, 1, zone.height, edge);
-  r(left, y - 3, width, 3, color);
+  if (warning) {
+    r(left, top, 1, zone.height, color + "99");
+    r(right - 1, top, 1, zone.height, color + "99");
+  }
+  r(left, y - 2, width, 2, color);
   if (zone.bend) g.restore();
   if ((warning && zone.marker) || (!warning && zone.wave)) {
     const text = warning ? zone.marker : zone.wave + "파";
-    if (x >= 17 && x <= W - 17) label(text, x, Math.min(top - 17, GROUND - 86), color, "#30283c", 8);
+    if (x >= 32 && x <= W - 32) threatLabel(text, x, Math.min(top - 18, GROUND - 86), color);
   } else if (warning && zone.beat) {
     const tagX = left + 11, tagY = top - 14;
     r(tagX - 9, tagY, 18, 15, "#281c31");
@@ -431,11 +433,15 @@ function drawCombatGround() {
       groundWave(e, x, y, t);
     }
     if (e.type === "footfall" && !quietCombat()) spellClip("fieldStep",t,x,y,.31,(1-t)*.55,e.dir<0);
+    if (e.type === "arcLanding") {
+      spellClip("fieldStep", t, x, y, .78, (1 - t) * .93, e.dir < 0);
+      if (!quietCombat()) spellClip("gravity", t, x, y - 4, .73, (1 - t) * .78);
+    }
     if (e.type === "bossRelease") {
       const size = 64 * e.scale;
       bossStamp(25 + (e.rift ? 4 : e.id), quietCombat() ? 3 : Math.floor(t * 8), x + e.dir * 33,
-        y - (e.id === 2 ? 20 : 51), size, size, e.dir < 0, Math.min(1, e.life * 6));
-      if (!quietCombat()) {
+        y - (e.id === 2 ? 20 : 51), size, size, e.dir < 0, Math.min(e.rule ? .66 : 1, e.life * 6));
+      if (!quietCombat() && !e.rule) {
         const common = e.rift ? 4 : e.id;
         spellClip("fieldSurge"+common,t,x,y,(e.rift ? 1.70 : 1.28)*Math.min(1.25,e.scale),(1-t)*.89,e.dir<0);
         if (e.rift) spellClip("fieldRift",t,x,y,1.48,(1-t)*.74);
@@ -512,6 +518,7 @@ function drawCombatGround() {
     }
   }
   for (const e of foes) if (e.boss && e.warn > 0) {
+    if (e.plan.move.rule) continue;
     const t = bossWarningProgress(e);
     spellClip(disciplineSeals[e.plan.move.id], t, e.x - cam, e.y - 2, e.height / 145 + t * .28, .5 + .35 * t);
   }
@@ -531,7 +538,7 @@ function drawCombatShot(s) {
       for (const lag of [.18,.12,.06]) {
         if (age<lag) continue;
         const size=1.06-lag*3.1;
-        bossStamp(20+(s.rift ? 4 : s.id),frame-2,x-s.vx*lag,y-s.vy*lag,
+        bossStamp(20+(s.rift ? 4 : s.id),frame-2,x-s.vx*lag,y-s.vy*lag + .5 * (s.gravity ?? 0) * lag ** 2,
           s.rx*3*size,s.ry*3.6*size,s.vx<0,.61-lag*2.33);
       }
     }

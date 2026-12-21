@@ -106,8 +106,6 @@ function cameraTarget() {
     const focus = Math.abs(separation) < W - 75 ? (player.x + boss.x) / 2 + Math.sign(separation) * 17 : boss.x;
     return clamp(focus - W * .5, 0, Math.max(0, worldWidth - W));
   }
-  if (boss?.plan?.trial && boss.plan.trial.phase !== "result")
-    return clamp(player.x - W / 2, 0, Math.max(0, worldWidth - W));
   if (boss && W < 410 && Math.abs(player.x - boss.x) < W * .78)
     return clamp((player.x + boss.x) / 2 - W / 2, 0, Math.max(0, worldWidth - W));
   return clamp(player.x - W * .42, 0, Math.max(0, worldWidth - W));
@@ -248,7 +246,7 @@ function save() {
     const boss = foes.find((e) => e.boss);
     const encounter =
       boss && hp > 0 ? { kind: boss.kind, x: boss.x, hp: boss.hp, max: boss.max,
-        openStudy: boss.openStudy, readyWard: boss.readyWard, scienceCleared: Boolean(boss.scienceCleared) } : null;
+        openStudy: boss.openStudy, readyWard: boss.readyWard } : null;
     const next = JSON.stringify({
       generation: runGeneration, progress, scene, x: player.x, hp, mp,
       sound, musicEnabled, musicVolume, effectsVolume, reducedCombat, sceneryPaused, encounter,
@@ -364,28 +362,21 @@ function statusBars() {
   refreshScholarUltimate(b);
   const meter = $("boss-meter");
   meter.hidden = !b || b.dying > 0;
-  const trial = b?.plan?.trial;
   const standardMove = b?.plan?.move;
   const showingMove = b && (b.warn > 0 ||
-    (standardMove?.rule && b.time > .45 && !wardClosed(b) && !scienceRequired(b)));
-  const readings = trial && (trial.phase === "prepare" || trial.phase === "armed");
-  const readout = readings ? "\n" + trial.stations.map(station => station.name + " " + station.label).join("  /  ") : "";
+    (standardMove?.rule && b.time > .45 && !wardClosed(b)));
   const warning = wardCinematic || !b || b.dying ? "" : wardPrimed(b) ? "정답 · 필살기로 보호막을 깨세요"
-    : trial ? scienceWarning(trial) + readout
     : showingMove ? standardMove.name + " · " + standardMove.hint
     : wardClosed(b) ? (b.studyRetry > 0 ? "보호막 유지 · 다음 기회까지 회피하세요" : "보호막 분석 중")
-    : scienceRequired(b) ? "과학 패턴의 충격을 막으면 공격할 수 있어요"
     : b.openStudy == null ? "공격해서 보호막을 드러내세요" : "보호막 해제 · 공격 가능";
   const warningText = $("boss-warning");
-  warningText.toggleAttribute("data-science", Boolean(trial && !wardPrimed(b) && !b.dying));
   if (warningText.textContent !== warning) warningText.textContent = warning;
   if (b) {
-    meter.toggleAttribute("data-science-cleared", Boolean(b.scienceCleared));
     const health = (100 * b.hp) / b.max;
     const percent = Math.ceil(health);
     if (meter.dataset.boss !== String(b.kind)) {
       meter.dataset.boss = b.kind;
-      $("boss-marks").innerHTML = wardThresholds(b.kind).map(mark => `<i style="left:${mark}%"></i>`).join("") + '<i class="science-mark" style="left:50%"></i>';
+      $("boss-marks").innerHTML = wardThresholds(b.kind).map(mark => `<i style="left:${mark}%"></i>`).join("");
     }
     meter.style.setProperty("--boss-health", health + "%");
     meter.setAttribute("aria-label", subjects[b.kind].boss + " 체력");
@@ -568,7 +559,7 @@ const skillDetails = [
   "덩굴 적중 시 2.2초간 이동 둔화",
   "가까운 적을 따라가는 나비 떼",
   "바위 세 번 낙하 · 타격당 피해 12~14",
-  "요룡이 좌우로 넓은 지진파",
+  "요롱이 좌우로 넓은 지진파",
 ];
 function showEquip(activeSlot = 0) {
   const equipped = progress.slots[activeSlot];
@@ -627,7 +618,7 @@ function syncCombatSwitch() {
 reducedMotion.addEventListener("change", syncCombatSwitch);
 function menu() {
   const volumeRow = (id, label, value) => `<label class="volume-row" for="${id}"><span>${label}</span><input type="range" id="${id}" min="0" max="100" value="${Math.round(value * 100)}"><output for="${id}">${Math.round(value * 100)}%</output></label>`;
-  show("menu", "요룡이의 과학 모험",
+  show("menu", "요롱이의 과학 모험",
     `<button class="confirm" id="resume">모험 계속하기</button>
     <div class="menu-links">
       <button class="rowbtn" id="tomap"><i data-icon="map"></i>캠퍼스 지도<kbd>M</kbd></button>
@@ -903,7 +894,7 @@ function interact() {
     if (firstEntry) {
       announceQuest(entranceQuest);
       dialogue(
-        "요룡이",
+        "요롱이",
         "hero",
         "종이 울렸는데 학교가 너무 조용해. 과학실 문에는 네 개의 낯선 무늬가 있어. 위층 교실에 있는 학자들이라면 이 비밀을 알고 있을 거야!",
         "학자들을 찾아서",
@@ -1146,7 +1137,7 @@ function enterBattle(i,entryX=190) {
   go(i === 4 ? "roof" : "arena", i === 4 ? 6 : 1, entryX, i);
   if (i === 4 && progress.won) return;
   const layers = bossStudies[i].length;
-  dialogue("요룡이", "hero", subjects[i].intro + "<br>보호막이 " + layers +
+  dialogue("요롱이", "hero", subjects[i].intro + "<br>보호막이 " + layers +
     "겹이야. 기본 공격과 스킬로 체력 눈금까지 깎자. 문제를 맞힌 뒤 F나 필살기 버튼으로 보호막을 깨야 해!", "전투 시작");
 }
 function winBoss(i) {
@@ -1161,7 +1152,7 @@ function winBoss(i) {
     refresh();
     announceQuest(bossQuests[i]);
     dialogue(
-      "요룡이",
+      "요롱이",
       "hero",
       "옥상 위의 균열이 닫히고, 멈췄던 학교 종이 다시 울린다.<br>물리·화학·생명·지구, 여덟 학자의 지식이 부광의 아침을 되찾았다!",
       "엔딩 보기",
@@ -1170,7 +1161,7 @@ function winBoss(i) {
           "ending",
           "부광의 아침을 되찾았다!",
           '<div class="award-seals">' + subjectIcons.map(name => '<i data-icon="earned-' + name + '"></i>').join("") +
-          '</div><p>요룡이의 과학 모험을 완주했습니다.</p><div class="floorrow"><b>과학의 인장</b><span>4 / 4</span></div><div class="floorrow"><b>학자의 시련</b><span>8 / 8</span></div><button class="confirm" id="afterend">옥상 둘러보기</button>',
+          '</div><p>요롱이의 과학 모험을 완주했습니다.</p><div class="floorrow"><b>과학의 인장</b><span>4 / 4</span></div><div class="floorrow"><b>학자의 시련</b><span>8 / 8</span></div><button class="confirm" id="afterend">옥상 둘러보기</button>',
           false,
         );
         $("afterend").onclick = closePanel;
@@ -1183,7 +1174,7 @@ function winBoss(i) {
   go("floor", 1, room === "물리지학실" ? 1790 : 2090);
   announceQuest(bossQuests[i]);
   dialogue(
-    "요룡이",
+    "요롱이",
     "hero",
     "<b>" +
       subjects[i].seal +
@@ -1197,7 +1188,7 @@ function winBoss(i) {
 function hitFoe(e, n, skill = -1, dir = player.face, ultimate = false) {
   if (e.dying || !foes.includes(e) || wardClosed(e)) return;
   const wasAboveHalf = e.boss && bossPhase(e) === 1;
-  if (e.boss) n = Math.min(n, e.hp - bossDamageFloor(e));
+  if (e.boss) n = Math.min(n, e.hp - studyFloor(e));
   if (n <= 0) return;
   e.hp = Math.max(0, e.hp - n);
   e.hit = 0.19;
@@ -1248,7 +1239,7 @@ function hurt(n) {
     show(
       "down",
       "잠시 숨을 고르자",
-      '<div class="conversation"><img class="portrait" src="assets/hero.png" alt=""><p>요룡이의 체력과 마력이 회복됩니다. 스킬과 인장은 유지되며, 보스전은 보스의 체력이 가득 찬 상태에서 다시 시작합니다.</p></div><button class="confirm" id="retry">체력 회복 후 다시 도전</button>',
+      '<div class="conversation"><img class="portrait" src="assets/hero.png" alt=""><p>요롱이의 체력과 마력이 회복됩니다. 스킬과 인장은 유지되며, 보스전은 보스의 체력이 가득 찬 상태에서 다시 시작합니다.</p></div><button class="confirm" id="retry">체력 회복 후 다시 도전</button>',
       false,
     );
     $("retry").onclick = () => {
@@ -1511,7 +1502,7 @@ function step(dt) {
     if (e.boss) stepBoss(e, dt);
     else stepHallFoe(e, dt);
     e.moving = Math.abs(previousX - e.x) > dt * 2.4;
-    if (e.boss && !e.rush && (!e.plan?.trial || e.plan.trial.phase === "result") &&
+    if (e.boss && !e.rush &&
         Math.abs(e.x - p.x) < 23 && p.y > GROUND - 31) hurt(8);
   }
   if (modal && !reading) return;
@@ -1553,10 +1544,14 @@ function step(dt) {
       s.y += s.vy * dt;
     }
     if (s.team) {
-      if (s.wave === "S" && (s.x - s.stopX) * s.vx >= 0) {
+      if (s.wave === "S" && s.vx * s.incident > 0 && (s.x - s.stopX) * s.incident >= 0) {
         combatEvent("scienceFx", s.stopX, GROUND, .48, {clip:"shearStop", dir:Math.sign(s.vx)});
-        s.life = 0;
-        continue;
+        if (!s.reflect) {
+          s.life = 0;
+          continue;
+        }
+        s.x = 2 * s.stopX - s.x;
+        s.vx = -s.vx;
       }
       if (s.mirror && s.vy > 0 && s.y >= s.mirror.y) {
         s.y = 2 * s.mirror.y - s.y;
@@ -1565,8 +1560,8 @@ function step(dt) {
         if (!quietCombat()) shake = Math.max(shake, 4);
         playEffect("impactOrbit", .64);
       }
-      const pastLiquid = s.wave === "S" && (p.x - s.stopX) * s.vx >= 0;
-      const contact = !s.visualOnly && !pastLiquid && Math.abs(s.x - p.x) < (s.rx ?? 21) && Math.abs(s.y - (p.y - 23)) < (s.ry ?? 24);
+      const pastLiquid = s.wave === "S" && (p.x - s.stopX) * s.incident >= 0;
+      const contact = !pastLiquid && Math.abs(s.x - p.x) < (s.rx ?? 21) && Math.abs(s.y - (p.y - 23)) < (s.ry ?? 24);
       if (contact || s.y > GROUND) {
         if (contact) hurt(s.dmg);
         s.life = 0;
@@ -1862,7 +1857,6 @@ if (resumeFoe) {
   if (boss && Number.isFinite(resumeFoe.hp) && Number.isFinite(resumeFoe.x)) {
     const savedMax = resumeFoe.max > 0 ? resumeFoe.max : bossStats[boss.kind].oldHp;
     boss.hp = savedMax === boss.max ? clamp(resumeFoe.hp, 0, boss.max) : clamp(resumeFoe.hp / savedMax, 0, 1) * boss.max;
-    boss.scienceCleared = resumeFoe.scienceCleared ?? boss.hp < boss.max / 2;
     const open = resumeFoe.openStudy;
     if (Number.isInteger(open) && open >= 0 && open < bossStudies[boss.kind].length) boss.openStudy = open;
     if (resumeFoe.readyWard === nextWard(boss) && wardClosed(boss)) boss.readyWard = resumeFoe.readyWard;

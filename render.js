@@ -527,7 +527,7 @@ function character() {
   g.filter = "none";
   const targetHere = besideQuestTarget();
   if (!["arena", "roof"].includes(scene.type) && (!near || (near.type === "scholar" && targetHere)))
-    label("요룡이", x, p.y + 5, "#fff4db", "#2c303b", 8);
+    label("요롱이", x, p.y + 5, "#fff4db", "#2c303b", 8);
   if (near) {
     let action = near.name;
     let key = near.type === "courseStrike" ? "A " : "↑ ";
@@ -560,7 +560,7 @@ function monsters() {
     let x = e.x - cam,
       bob = e.boss ? Math.sin(clock * 2) * 2 : 0,
       h = e.height;
-    if (e.warn > 0 && e.plan?.move.signature && !quietCombat()) {
+    if (e.warn > 0 && e.boss && !quietCombat()) {
       const windup = bossWarningProgress(e);
       const lean = 1 - (1 - windup) ** 2;
       switch (e.kind) {
@@ -643,11 +643,9 @@ function friendlyEffects() {
   }
   g.restore();
 }
-function drawThreatGround(scienceBoss) {
+function drawThreatGround() {
   for (const e of foes) if (e.boss && e.plan) {
-    if (e.plan.liquidX != null && (e.plan.move.rule === "seismicTravel"
-      ? e.warn > 0 || shots.some(shot => shot.wave)
-      : bossZones.some(zone => zone.wave && zone.timer >= 0))) drawSeismicBed(e.plan);
+    if (e.plan.liquidX != null && (e.warn > 0 || shots.some(shot => shot.wave))) drawSeismicBed(e.plan);
     if (e.plan.lamp && (e.warn > 0 || bossZones.some(zone => zone.bend))) drawGrowthLamp(e.plan.lamp);
     if (e.warn > 0) {
       bossCharge(e);
@@ -655,19 +653,16 @@ function drawThreatGround(scienceBoss) {
     }
   }
   for (const zone of bossZones) {
-    if (zone.trial || (zone.visualOnly && zone.timer < 0)) continue;
     drawBossZone(zone, zone.timer < 0, zone.timer < 0 ? 1 + zone.timer / zone.delay : 1);
   }
   const mirrorShot = shots.find(s => s.mirror);
   if (mirrorShot) drawBattleMirror(mirrorShot.mirror, Math.floor(mirrorShot.age * 16));
-  if (scienceBoss) drawScienceStations(scienceBoss.plan.trial, subjectMarkTones[scienceBoss.kind]);
 }
-function threatEffects(scienceBoss) {
+function threatEffects() {
   for (const s of shots) {
     if (!s.team) continue;
     drawCombatShot(s);
   }
-  if (scienceBoss) drawScienceStations(scienceBoss.plan.trial, subjectMarkTones[scienceBoss.kind], true);
   for (let t of texts) {
     word(String(t.n), t.x - cam + 1, t.y + 1, 19, "#493a35");
     word(String(t.n), t.x - cam, t.y, 19, "#ffe8a9");
@@ -851,15 +846,14 @@ function render() {
   drawWardTechniqueBack(cinematic);
   if (!cinematic) drawCombatGround();
   drawScienceBack();
-  const scienceBoss = foes.find(e => e.boss && !e.dying && e.plan?.trial);
-  drawThreatGround(scienceBoss);
+  drawThreatGround();
   monsters();
   chooseQuestLeg();
   if (!cinematic) friendlyEffects();
   character();
   drawWardActor(cinematic);
   drawWardTechniques(cinematic);
-  threatEffects(scienceBoss);
+  threatEffects();
   if (defeated) drawBossClearFront(defeated);
   if (!cinematic && !foes.some(e => e.boss && !e.dying)) drawQuestArrow(player.x - cam);
   g.restore();

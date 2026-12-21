@@ -195,7 +195,6 @@ function warningPath(e) {
     drawMirrorCourse(mirror, dir, t);
     return;
   }
-  if (e.plan.trial) return;
   if (move.rule === "projectile") {
     for (const shot of e.plan.projectiles) drawProjectileCourse(shot);
     return;
@@ -253,7 +252,8 @@ function drawSeismicBed(plan) {
   floorMark(left, right, GROUND + 7, "water", "liquid");
   const visibleLeft = Math.max(0, left), visibleRight = Math.min(W, right);
   if (visibleRight - visibleLeft >= 40)
-    threatLabel("액체층", (visibleLeft + visibleRight) / 2, GROUND + 14, "#d6faff", "water");
+    threatLabel(plan.reflected ? "액체층 · S파 반사" : "액체층",
+      (visibleLeft + visibleRight) / 2, GROUND + 14, "#d6faff", "water");
 }
 
 function drawBattleMirror(mirror, frame) {
@@ -269,9 +269,9 @@ function drawMirrorCourse(mirror, dir, progress) {
   const start = [x - dir * mirror.span, y - mirror.span * mirror.slope];
   const end = [x + dir * mirror.span, start[1]];
   traceMarks([start, [x, y]], "water");
-  if (mirror.angle) traceMarks([[x, y], end], "amber");
-  traceMarks([[x, y - (mirror.angle ? 72 : 48)], [x, y]], "paper", {gap:11, width:4});
-  if (mirror.angle && x >= 62 && x <= W - 62) {
+  traceMarks([[x, y], end], "amber");
+  traceMarks([[x, y - 72], [x, y]], "paper", {gap:11, width:4});
+  if (x >= 62 && x <= W - 62) {
     threatLabel("법선", x, y - 86, "#e8f5ff");
     for (const side of [-1, 1]) threatLabel(mirror.angle + "°", x + side * 27, y - 43, "#fff1d2");
   }
@@ -297,9 +297,13 @@ function bossStamp(row, frame, x, y, width, height, flip = false, alpha = 1) {
 function drawBossZone(zone, warning, t) {
   const x = zone.x - cam, y = GROUND, width = zone.radius * 2;
   const topX = zoneCenterAtHeight(zone, zone.height) - cam;
-  if (warning && zone.warm != null && (x < 32 || x > W - 32)) {
+  const tone = zone.warm === true ? "ember" : zone.warm === false ? "water"
+    : zone.concentrated === false ? "paper" : subjectMarkTones[zone.rift ? 4 : zone.id];
+  const color = zone.warm === true ? "#ffc28e" : zone.warm === false ? "#a3e4f5"
+    : zone.concentrated === false ? "#f4e0bd" : bossSpriteColors[zone.rift ? 4 : zone.id];
+  if (warning && zone.marker && (x < 32 || x > W - 32)) {
     const text = x < 32 ? "← " + zone.marker : zone.marker + " →";
-    threatLabel(text, x, y - zone.height - 43, zone.warm ? "#ffc28e" : "#a3e4f5", zone.warm ? "ember" : "water");
+    threatLabel(text, x, y - zone.height - 43, color, tone);
   }
   if (Math.max(x, topX) + zone.radius < -10 || Math.min(x, topX) - zone.radius > W + 10) return;
   if (zone.field) {
@@ -308,9 +312,6 @@ function drawBossZone(zone, warning, t) {
   }
   const left = x - zone.radius, right = x + zone.radius, top = y - zone.height;
   const kind = zone.rift ? 4 : zone.id;
-  const tone = zone.warm === true ? "ember" : zone.warm === false ? "water" : subjectMarkTones[kind];
-  const color = zone.wave === "P" ? "#b2eaff" : zone.wave === "S" ? "#ffb872"
-    : zone.warm === true ? "#ffc28e" : zone.warm === false ? "#a3e4f5" : bossSpriteColors[kind];
   const row = kind * 4 + (zone.height <= 43 ? 2 : 0) + Number(!warning);
   const progress = warning ? t : clamp(zone.timer / zone.linger, 0, 1);
   const frame = quietCombat() ? (warning ? 3 : 2) : Math.min(7, Math.floor(progress * 8));
@@ -327,9 +328,8 @@ function drawBossZone(zone, warning, t) {
       bossStamp(row, frame, x, top + zone.height / 2, width, zone.height, false, opacity);
     if (zone.bend) g.restore();
   }
-  if ((warning && zone.marker) || (!warning && zone.wave)) {
-    const text = warning ? zone.marker : zone.wave + "파";
-    if (x >= 32 && x <= W - 32) threatLabel(text, x, Math.min(top - 18, GROUND - 86), color, tone);
+  if (warning && zone.marker) {
+    if (x >= 32 && x <= W - 32) threatLabel(zone.marker, x, Math.min(top - 18, GROUND - 86), color, tone);
   } else if (warning && zone.beat) {
     const tagX = left + 11, tagY = top - 14;
     threatLabel(String(zone.beat), tagX, tagY - 4, "#fff4d9", tone);

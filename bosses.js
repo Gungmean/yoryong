@@ -16,33 +16,32 @@ const bossMoves = [
   [
     { name: "포물선 투척", hint: "중력이 구체를 아래로 당겨요. 낙하점에서 비켜요.", id: 0, lead: 1.28, rule: "projectile" },
     { name: "포물선 쌍발", hint: "옆으로 더 빠른 구체가 더 멀리 가요. 두 낙하점 사이로.", id: 0, lead: 1.42, rule: "projectile", spread: true },
-    { name: "중력핵 붕괴", id: 0, lead: 5.05, signature: "gravity" },
-    { name: "겹궤도", hint: "낮은 구체만 뛰어넘기", id: 0, lead: 1.0, bolts: [bolt(100), bolt(24, .3), bolt(100, .58)] },
+    { name: "중력핵 붕괴", hint: "핵 가까이에서 더 세게 끌려요. 바닥 표식 바깥으로 벗어나요.", id: 0, lead: 1.38, rule: "gravity" },
+    { name: "엇갈린 포물선", hint: "위로 더 빠르게 던진 구체가 더 늦게 떨어져요.", id: 0, lead: 1.34, rule: "projectile", spread: true, staggered: true },
   ],
   [
     { name: "온도와 반응 속도", hint: "같은 시약이라면 뜨거운 쪽이 먼저 분출해요.", id: 1, lead: 1.42, rule: "temperature" },
     { name: "시약 자리 바꾸기", hint: "이번에는 어느 쪽이 뜨거운지 온도 표식을 확인해요.", id: 1, lead: 1.42, rule: "temperature", swap: true },
-    { name: "시약 연쇄 반응", id: 1, lead: 5.30, signature: "reaction" },
-    { name: "급격한 기화", hint: "좁은 분출구 사이에 서기", id: 1, lead: 1.05,
-      zones: [patch(-62, 24, 107, 0, .33), patch(62, 24, 107, 0, .33), patch(0, 30, 121, .60, .34)] },
+    { name: "농도 차 분출", hint: "이 반응은 농도가 높을수록 빨라요. 고농도부터 분출해요.", id: 1, lead: 1.45, rule: "concentration" },
+    { name: "고온 시약 협공", hint: "양옆의 고온 시약이 먼저 터져요. 식은 가운데도 곧 분출해요.", id: 1, lead: 1.38, rule: "temperature", pair: true },
   ],
   [
     { name: "빛을 향한 덩굴", hint: "줄기는 빛 쪽으로 굽어요. 등불 반대쪽으로.", id: 2, lead: 1.32, rule: "phototropism" },
     { name: "등불 바꾸기", hint: "등불이 바뀌면 줄기도 반대 방향으로 굽어요.", id: 2, lead: 1.32, rule: "phototropism", swap: true },
-    { name: "숨 쉬는 덩굴", id: 2, lead: 4.85, signature: "light" },
+    { name: "빛에 모이는 덩굴", hint: "두 줄기가 가운데 등불을 향해 굽어요. 바깥으로 벗어나요.", id: 2, lead: 1.52, rule: "phototropism", twin: true },
     { name: "꽃가루 폭풍", hint: "윗바람은 바닥에서 피하기", id: 2, lead: .96, bolts: [bolt(99), bolt(99, .28), bolt(99, .56, true)] },
   ],
   [
     { name: "앞서가는 P파", hint: "P파가 먼저 와요. 액체층에서도 한 번은 뛰어요.", id: 3, lead: 1.18, rule: "seismicTravel" },
     { name: "뒤따르는 S파", hint: "S파는 액체층에서 멈춰요. 고체 바닥에는 두 파가 와요.", id: 3, lead: 1.28, rule: "seismicTravel", deep: true },
-    { name: "외핵을 가르는 지진파", id: 3, lead: 3.40, signature: "seismic" },
-    { name: "운석 폭격", hint: "표식 사이의 빈 지대로 이동", id: 3, lead: 1.18, zones: [patch(0, 54, 187), patch(-167, 45, 187, .31), patch(167, 45, 187, .58)] },
+    { name: "액체층의 파동", hint: "S파는 액체층 경계에서 되돌아와요. P파만 액체층을 지나가요.", id: 3, lead: 1.36, rule: "seismicTravel", deep: true, reflected: true },
+    { name: "운석 쌍발", hint: "중력이 암석을 아래로 끌어요. 두 낙하지점의 바닥 표식을 피해요.", id: 3, lead: 1.28, rule: "projectile", spread: true },
   ],
   [
     { name: "달빛 도탄", hint: "법선에서 잰 두 각은 같아요. 반사 경로도 피해요.", id: 0, lead: 1.38, rule: "reflection", angle: 45 },
     { name: "비스듬한 달빛", hint: "입사각이 커지면 반사각도 커져요. 빛이 지나는 선을 피해요.", id: 0, lead: 1.42, rule: "reflection", angle: 60 },
-    { name: "청룡 횡단", hint: "청룡이 덮칠 때 더블 점프", id: 2, lead: 1.18, dash: 395 },
-    { name: "월광 반사", id: 0, lead: 3.85, signature: "mirror" },
+    { name: "가속 돌진", hint: "청룡이 출발한 뒤 속력이 빨라져요. 지나갈 때 더블 점프.", id: 2, lead: 1.18, dash: 395 },
+    { name: "가파른 월광 반사", hint: "법선과 이루는 각이 작을수록 빛이 더 가파르게 올라가요.", id: 0, lead: 1.42, rule: "reflection", angle: 30 },
     { name: "청룡의 삼중 숨결", hint: "가운데를 비우고 낮은 숨결은 뛰어넘으세요", id: 1, lead: 1.37,
       zones: [patch(0, 69, 192, 0, .39), patch(-110, 53, 31, .56, .43), patch(110, 53, 31, .56, .43),
         patch(0, 66, 211, 1.11, .40)] },
@@ -54,15 +53,6 @@ const bossZones = [];
 function bossPhase(e) {
   return e.hp <= e.max * .5 ? 2 : 1;
 }
-function scienceRequired(e) {
-  return e.boss && !e.scienceCleared && bossPhase(e) === 2;
-}
-
-function bossDamageFloor(e) {
-  const scienceFloor = e.scienceCleared ? 0 : Math.min(e.hp, Math.ceil(e.max / 2));
-  return Math.max(studyFloor(e), scienceFloor);
-}
-
 function bossWarningProgress(e) {
   return e.plan && e.warn > 0 ? 1 - e.warn / e.plan.move.lead : 0;
 }
@@ -84,7 +74,7 @@ function chooseBossMove(e, phase) {
     if (move.bolts) return (move.bolts[0].height > 65) === airborne ? 3 : 1;
     return distance < 115 ? 4 : 2;
   }
-  const index = phase === 2 && (!e.usedSignature || scienceRequired(e)) ? opening : phaseChanged ? 0
+  const index = phaseChanged ? (phase === 2 ? opening : 0)
     : e.remainingMoves.reduce((best, id) => fit(id) > fit(best) ? id : best);
   e.remainingMoves = e.remainingMoves.filter(id => id !== index);
   e.phase = phase;
@@ -98,10 +88,7 @@ function planBossMove(e) {
   if (move.dash && Math.abs(clamp(e.x + dir * move.dash, limit, worldWidth - limit) - e.x) < 120) dir *= -1;
   const end = move.dash ? clamp(e.x + dir * move.dash, limit, worldWidth - limit) : e.x;
   const plan = {move, dir, start:e.x, end, strikes:[]};
-  if (move.signature) {
-    e.scienceRound ??= Math.floor(Math.random() * 6);
-    plan.strikes = planScienceAttack(plan, e.scienceRound++);
-  } else if (move.rule) {
+  if (move.rule) {
     planStandardAttack(plan, e);
   } else {
     plan.strikes = (move.zones || []).map(zone => ({...zone, x:player.x + zone.offset}));
@@ -120,9 +107,8 @@ function gravityAcceleration(p, x) {
 }
 
 function gravityDrift(p, dt, reading) {
-  const field = bossZones.find(zone => zone.field && zone.timer >= 0);
-  if (!field || p.dash > 0 || reading ||
-      field.anchors?.some(station => Math.abs(p.x - station.x) <= field.anchorRadius)) return 0;
+  const field = bossZones.find(zone => zone.field && zone.timer >= 0 && Math.abs(zone.x - p.x) <= zone.radius);
+  if (!field || p.dash > 0 || reading) return 0;
   return clamp((p.gravityVX + gravityAcceleration(p, field.x) * dt) * Math.exp(-dt * 6), -115, 115);
 }
 
@@ -149,7 +135,6 @@ function launchBossBolts(e, dt) {
 
 function releaseBossMove(e) {
   const { move, dir, start, end, strikes, mirror, projectiles } = e.plan;
-  if (move.signature) e.usedSignature = true;
   e.action = .47;
   e.dir = dir;
   combatEvent("bossRelease", e.x, e.y, .48, { id: move.id, dir, rift: e.kind === 4, scale: e.height / 120, rule:move.rule });
@@ -158,21 +143,14 @@ function releaseBossMove(e) {
   if (mirror) {
     const {x, y, span, slope, speed} = mirror;
     pushBossShot(e, move.id, {mirror, x:x - dir * span, y:y - span * slope,
-      vx:dir * speed, vy:speed * slope, rx:16, ry:11, life:2 * span / speed, visualOnly:Boolean(e.plan.trial)});
-  }
-  if (e.plan.shearStopAt) {
-    const delay = e.plan.shearStopAt;
-    combatEvent("scienceFx", e.plan.liquidX, GROUND, delay + .34,
-      {clip:"shearStop", delay, dir, plan:e.plan});
+      vx:dir * speed, vy:speed * slope, rx:16, ry:11, life:2 * span / speed});
   }
   for (const zone of strikes) {
-    const cooling = zone.water != null && e.plan.trial?.stations.some(station => station.safe && station.x === zone.x);
     bossZones.push({
       ...zone, dir, id: move.id, rift: e.kind === 4, dmg: e.kind === 4 ? 19 : 14,
-      timer: -zone.delay, hit: false, struck: false, visualOnly: Boolean(e.plan.trial), cooling,
+      timer: -zone.delay, hit: false, struck: false,
     });
   }
-  if (e.plan.trial) beginSciencePulse(e);
   if (move.dash) {
     e.rush = { start, end, elapsed: 0, duration: .65, hit: false, id: move.id };
     playEffect("bossRush");
@@ -204,9 +182,8 @@ function stepBoss(e, dt) {
       releaseBossMove(e);
       const recovery = e.phase === 2 ? (e.kind === 4 ? 1.30 : 1.55) : 2.05;
       const lastStrike = e.plan.strikes.reduce((last, zone) => Math.max(last, zone.delay + zone.linger), 0);
-      const trial = e.plan.trial;
-      const readout = trial ? trial.delay + sciencePulseLength + 1.45 : 0;
-      e.time = Math.max(recovery, lastStrike + .28, readout);
+      const lastWave = e.plan.move.rule === "seismicTravel" ? Math.max(...e.plan.projectiles.map(shot => shot.life)) : 0;
+      e.time = Math.max(recovery, lastStrike + .28, lastWave + .12);
     }
     return;
   }
@@ -228,12 +205,6 @@ function stepBossZones(dt) {
   for (let i = bossZones.length - 1; i >= 0; i--) {
     const zone = bossZones[i];
     zone.timer += dt;
-    if (zone.trial) {
-      stepSciencePulse(zone);
-      if (zone.timer >= zone.linger) bossZones.splice(i, 1);
-      if (modal && modal !== "ward") return;
-      continue;
-    }
     if (zone.timer >= zone.linger) { bossZones.splice(i, 1); continue; }
     if (zone.timer < 0 || zone.field) continue;
     if (!zone.struck) {
@@ -244,7 +215,7 @@ function stepBossZones(dt) {
     }
     const altitude = GROUND - player.y;
     const center = zoneCenterAtHeight(zone, altitude);
-    if (!zone.visualOnly && !zone.hit && !player.inv && Math.abs(player.x - center) < zone.radius && altitude < zone.height) {
+    if (!zone.hit && !player.inv && Math.abs(player.x - center) < zone.radius && altitude < zone.height) {
       zone.hit = true;
       hurt(zone.dmg);
       if (modal && modal !== "ward") return;

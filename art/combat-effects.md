@@ -19,7 +19,7 @@ python art/bake_battle_sprites.py
 
 **필살기**
 
-Production transparent pixel-art prop atlas for the Korean browser RPG Yoryongi. EXACT 4 columns by 2 rows, eight individual isolated sprites, one sprite centered per equal-sized cell, consistent margin of at least 18% inside each cell, no overlapping pixels across cells. Landscape canvas. Authentic detailed hard-edge 32-bit-era pixel artwork, visible uniformly sized square pixels, selective colored 1-pixel outlines, thick color clusters, selective dithering. Clear side view with slight 3/4 on objects only, lighting from upper left. Strong silhouette with transparent holes where appropriate. Top row left to right: (1) a red apple engulfed in a short up-pointing amber/vemilion fire tail, fruit is foreground and recognizable; (2) upright antique silver-and-iceblue circular pocket clock face, transparent dial interior with elegant cyan hour ticks and two hands centered, angular steel frame, no printed digits; (3) complete ornate alchemist balance scale, brushed yellow bronze with two swinging red-bronze pans, strong readability; (4) fractured amethyst elemental crystal cluster with teal facets, tapered irregular outline. Bottom row left to right: (5) upright giant green pea vine with emerald leaves and open golden pea pod, leaf clusters and organic overlaps, curling vines; (6) golden amber swallowtail butterfly facing right, wings opened, orange-edged teal spots, a black wing outline, clean interior pattern; (7) jagged cross-section of a terracotta basalt tectonic shelf with multiple colorful rugged horizontal strata and hot glowing cracks, roughly horizontal broad piece, brown and rose; (8) circular cross-section of the inner Earth with nested coral, amber and red layers and a molten white centre, a wedge cut away to expose the layers. Draw each as a coherent richly shaded isolated game prop, no scenes, no people, no labels, no grid, no backdrop, no shadows outside. Actual transparent background.
+Production transparent pixel-art prop atlas for the Korean browser RPG Yorongi. EXACT 4 columns by 2 rows, eight individual isolated sprites, one sprite centered per equal-sized cell, consistent margin of at least 18% inside each cell, no overlapping pixels across cells. Landscape canvas. Authentic detailed hard-edge 32-bit-era pixel artwork, visible uniformly sized square pixels, selective colored 1-pixel outlines, thick color clusters, selective dithering. Clear side view with slight 3/4 on objects only, lighting from upper left. Strong silhouette with transparent holes where appropriate. Top row left to right: (1) a red apple engulfed in a short up-pointing amber/vemilion fire tail, fruit is foreground and recognizable; (2) upright antique silver-and-iceblue circular pocket clock face, transparent dial interior with elegant cyan hour ticks and two hands centered, angular steel frame, no printed digits; (3) complete ornate alchemist balance scale, brushed yellow bronze with two swinging red-bronze pans, strong readability; (4) fractured amethyst elemental crystal cluster with teal facets, tapered irregular outline. Bottom row left to right: (5) upright giant green pea vine with emerald leaves and open golden pea pod, leaf clusters and organic overlaps, curling vines; (6) golden amber swallowtail butterfly facing right, wings opened, orange-edged teal spots, a black wing outline, clean interior pattern; (7) jagged cross-section of a terracotta basalt tectonic shelf with multiple colorful rugged horizontal strata and hot glowing cracks, roughly horizontal broad piece, brown and rose; (8) circular cross-section of the inner Earth with nested coral, amber and red layers and a molten white centre, a wedge cut away to expose the layers. Draw each as a coherent richly shaded isolated game prop, no scenes, no people, no labels, no grid, no backdrop, no shadows outside. Actual transparent background.
 
 **보스**
 
@@ -35,7 +35,7 @@ Transparent pixel-art prop atlas for a 2D pixel boss battle. EXACT 3 columns by 
 
 ## 전투 중에 겹쳐 그리는 효과
 
-낙하점, 공격 구역, 계측기의 안전 칸은 [바닥 금속 표식 시트](../assets/combat/field-markers.webp)로 그립니다. 게임은 피격 구역의 좌우 경계에 맞춰 바닥 타일을 자르고, 위쪽 범위와 투사체 궤적에는 같은 팔레트의 작은 프레임을 배치합니다. 과학실의 거울·저울추·지도 그림은 [실험 소품 시트](../assets/combat/field-instruments.webp)를 사용합니다. 두 시트는 `python art/bake_field_markers.py`로 다시 만들 수 있습니다.
+낙하점과 공격 구역은 [바닥 금속 표식 시트](../assets/combat/field-markers.webp)로 그립니다. 게임은 피격 구역의 좌우 경계에 맞춰 바닥 타일을 자르고, 위쪽 범위와 투사체 궤적에는 같은 팔레트의 작은 프레임을 배치합니다. 과학실의 거울·저울추·지도 그림은 [실험 소품 시트](../assets/combat/field-instruments.webp)를 사용합니다. 두 시트는 `python art/bake_field_markers.py`로 다시 만들 수 있습니다.
 
 보스 보호막은 PixelFX의 `holy/divine-shield`에서 다섯 과목별 색상으로 구운 [보호막 시트](../assets/combat/barrier-fx.webp)를 사용합니다. `node art/bake_pixelfx.mjs ../pixelfx --barriers`로 프레임과 좌표를 다시 만듭니다.
 
@@ -71,7 +71,7 @@ PixelFX 원본 모듈을 픽셀 프레임으로 렌더링해 [투명 스프라�
 | 다윈 | `critters/butterfly` | 큰 나비의 비행 궤적 양옆에 작은 나비와 비늘 가루 |
 | 베게너 | `nature/boulder` | 바닥이 솟는 순간 튀는 바위 파편 |
 | 레만 | `arcane/arcane-orb` | 핵 주변을 도는 호와 파동 |
-| 요룡이 기본 공격 | `melee/double-slash` | 발톱이 지나간 자리에 교차하는 베기 자국 |
+| 요롱이 기본 공격 | `melee/double-slash` | 발톱이 지나간 자리에 교차하는 베기 자국 |
 
 시트는 9종, 155프레임입니다. 원본 구간과 기준점은 `art/bake_pixelfx.mjs`에서, 필살기의 보호막 타격 기준 재생 시간은 `ultimate-fx.js`에서 조정합니다.
 

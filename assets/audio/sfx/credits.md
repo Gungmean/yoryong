@@ -1,4 +1,4 @@
-# 요룡이 효과음 출처
+# 요롱이 효과음 출처
 
 - Kenney · [RPG Audio](https://kenney.nl/assets/rpg-audio), [Impact Sounds](https://kenney.nl/assets/impact-sounds), [Interface Sounds](https://kenney.nl/assets/interface-sounds)
 - Juhani Junkala (SubspaceAudio) · [512 Sound Effects (8-bit style)](https://opengameart.org/content/512-sound-effects-8-bit-style)

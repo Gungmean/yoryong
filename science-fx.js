@@ -51,7 +51,8 @@ function drawGrowthLamp(lamp) {
   fieldMark("lamp", "amber", x - 14, y - 4, 28, 32);
   g.save();
   g.globalAlpha *= .64;
-  traceMarks([[x - dir * 7, y + 5], [x - dir * 64, y + 57]], "amber", {gap:12, width:8});
+  for (const d of dir ? [dir] : [-1, 1])
+    traceMarks([[x - d * 7, y + 5], [x - d * 64, y + 57]], "amber", {gap:12, width:8});
   g.restore();
   if (x >= 12 && x <= W - 12) threatLabel("빛", x, y - 38, "#ffe7a3", "amber");
 }
@@ -77,12 +78,12 @@ function drawGravityWake(zone, t, warning) {
 
 function drawScienceBack() {
   for (const e of foes) {
-    const field = e.warn > 0 && e.plan?.move.signature === "gravity" && e.plan.strikes[0];
+    const field = e.warn > 0 && e.plan?.move.rule === "gravity" && e.plan.strikes[0];
     if (field) drawGravityWake(field, bossWarningProgress(e), true);
   }
   const quiet = quietCombat();
   for (const zone of bossZones) {
-    if (zone.trial || zone.timer < 0) continue;
+    if (zone.timer < 0) continue;
     const t = zone.timer / zone.linger;
     if (zone.field) drawGravityWake(zone, t, false);
     if (quiet) continue;
@@ -91,12 +92,8 @@ function drawScienceBack() {
     if (zone.collapse) {
       scienceStamp("fracture", frame, x, GROUND, 3.08, 1.26, false, fade * .97);
       spellClip("fieldSurge0",t,x,GROUND,1.24,fade*.58);
-    } else if (zone.water && !zone.cooling) {
+    } else if (zone.foam) {
       scienceStamp("foamWake", frame, x, GROUND, 1.75, zone.height / 57, false, fade * .87);
-    } else if (zone.lit && !zone.bend) {
-      scienceStamp("sunshaft", frame, x, GROUND, 1.38, 1.83, false, fade * .89);
-    } else if (zone.wave === "S") {
-      scienceStamp("fracture",frame,x,GROUND,1.23,.58,zone.dir<0,fade*.61);
     }
   }
   for (const shot of shots) if (shot.gravity) drawArcTarget(shot);
@@ -106,20 +103,13 @@ function drawScienceBack() {
 function drawScienceStrike(zone, frame, opacity) {
   const {radius, height} = zone;
   const x = zone.x - cam, quiet = quietCombat();
-  if (zone.wave) {
-    return scienceStamp(zone.wave === "P" ? "pWave" : "sWave", frame, x, GROUND,
-      radius / 65, height / 47, zone.dir < 0, opacity);
-  }
-  if (zone.cooling)
-    return scienceStamp("foamWake", frame, x, GROUND, radius / 62, .30, false, opacity * .65);
   if (zone.warm != null && assets.campusFX.naturalWidth) {
     const t = quiet ? .21 : zone.timer / zone.linger;
     spellClip(zone.warm ? "warmGeyser" : "coolGeyser", t, x, GROUND, .96, opacity);
     return true;
   }
-  const foam = zone.water || zone.warm != null;
-  const clip = zone.collapse ? "collapse" : foam ? "foam"
-    : zone.lit === true ? "sunRoots" : zone.lit === false ? "shadeRoots" : null;
+  const foam = zone.foam || zone.warm != null;
+  const clip = zone.collapse ? "collapse" : foam ? "foam" : zone.lit ? "sunRoots" : null;
   if (!clip) return false;
   const rise = zone.collapse ? 98 : foam ? 90 : 81;
   return scienceStamp(clip, frame, x, GROUND, radius / 64, height / rise,
@@ -127,9 +117,7 @@ function drawScienceStrike(zone, frame, opacity) {
 }
 
 function drawScienceResidue(e) {
-  const age = e.max - e.life - (e.delay || 0);
-  if (age < 0 || (e.plan && !foes.some(boss => !boss.dying && boss.plan === e.plan))) return;
-  const t = clamp(age / (e.max - (e.delay || 0)), 0, 1);
+  const t = clamp(1 - e.life / e.max, 0, 1);
   const quiet = quietCombat();
   const alpha = Math.min(1, (1 - t) * 2.4) * (quiet ? .63 : 1);
   const frame = quiet ? 2 : Math.min(7, Math.floor(t * 8));

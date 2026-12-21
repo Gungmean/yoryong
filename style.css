@@ -516,6 +516,43 @@ kbd {
 @keyframes dialogue-rise { from { transform: translateY(8px); opacity: .8; } }
 .conversation .portrait[src^="assets/portraits/"] { width: 70px; height: 76px; }
 #panel .grid .rowbtn { margin: 0; justify-content: center; }
+[data-kind=tutorial] #panel { width: min(675px,100%); }
+[data-kind=tutorial] .panel-body { padding: clamp(10px,2vw,16px); }
+.tutorial-guide, .tutorial-instructions { display: grid; gap: 10px; min-width: 0; }
+.tutorial-demo { min-width: 0; }
+.tutorial-demo img {
+  display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
+  background: var(--deep) center / cover no-repeat; border: 1px solid #334662;
+}
+.tutorial-playback { display: flex; justify-content: flex-end; margin-block-start: 2px; }
+.tutorial-playback button {
+  min-height: 38px; padding-inline: 10px; color: #34476b; font-weight: 700;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.tutorial-instructions .tutorial-intro {
+  color: #394860; font: 500 14px/1.4 var(--reading-font);
+}
+.tutorial-steps {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr);
+  gap: 12px; margin: 0; padding: 0; list-style: none;
+  font: 550 14px/1.4 var(--reading-font); word-break: keep-all; overflow-wrap: anywhere;
+}
+.tutorial-steps li { display: grid; align-content: start; justify-items: start; gap: 4px; }
+.tutorial-steps kbd { color: #fff4d8; background: #293b5b; white-space: nowrap; }
+@media (max-width: 470px) {
+  .tutorial-steps { grid-auto-flow: row; gap: 7px; }
+  .tutorial-steps li { grid-template-columns: 86px minmax(0,1fr); align-items: baseline; gap: 8px; }
+}
+@media (orientation: landscape) and (max-height: 535px) {
+  [data-kind=tutorial] #panel { width: min(790px,100%); }
+  .tutorial-guide { grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); align-items: center; }
+  .tutorial-guide:has(.tutorial-demo[hidden]) { grid-template-columns: 1fr; }
+  .tutorial-steps { grid-auto-flow: row; gap: 5px; }
+  .tutorial-steps li { grid-template-columns: 86px minmax(0,1fr); align-items: baseline; gap: 8px; }
+}
+@media (pointer: coarse) {
+  .tutorial-playback button, .tutorial-instructions .confirm { min-height: 44px; }
+}
 @media (max-width: 760px), (pointer: coarse) {
   .controls { display: none; }
   .dock { grid-template-columns: minmax(0,205px) auto; justify-content: space-between; gap: 5px 10px; }

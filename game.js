@@ -33,7 +33,7 @@ let player = {
 };
 const hallSpawnX = [440, 1840];
 function newProgress() {
-  return { learned: [], cleared: [], clearedHallSpawns: [], slots: [null, null, null, null], won: false, intro: false, practice: 0, courseStates: {} };
+  return { learned: [], cleared: [], clearedHallSpawns: [], slots: [null, null, null, null], won: false, intro: false, practice: 0, courseStates: {}, tutorialsSeen: [] };
 }
 const coarseInput = matchMedia("(pointer: coarse)");
 let panelBack = null, attackPointer = null;
@@ -312,6 +312,12 @@ function load() {
     if (scene.type !== "gate") progress.intro = true;
     progress.practice = Number.isInteger(d.progress.practice)
       ? d.progress.practice & 7 : progress.intro ? 7 : 0;
+    const seen = Array.isArray(d.progress.tutorialsSeen) ? d.progress.tutorialsSeen : [
+      ...(progress.intro ? ["start"] : []),
+      ...(progress.learned.length ? ["classroom"] : []),
+      ...(d.encounter || progress.cleared.length ? ["boss"] : []),
+    ];
+    progress.tutorialsSeen = Object.keys(tutorials).filter(id => seen.includes(id));
     player.x = Number.isFinite(d.x) ? d.x : GATE_START;
     hp = clamp(Number(d.hp) || 100, 1, 100);
     mp = clamp(Number(d.mp) || 0, 0, 60);
@@ -410,7 +416,7 @@ function show(kind, title, body, canClose = true) {
   $("overlay").hidden = false;
   const marks = { menu: "globe", map: "zelkova", equip: "slots", quest: "quest",
     lab: "flask", down: "rose", ending: "globe", seal: "globe",
-    quiz: "atom", help: "map", reset: "globe" };
+    quiz: "atom", help: "map", tutorial: "map", reset: "globe" };
   $("panel").innerHTML = kind === "dialogue" ? body : `<div class="panel-head"><i data-icon="${marks[kind]}"></i>
     <div class="book-title"><h2 id="paneltitle">${title}</h2>
     ${kind === "menu" ? '<p>부광고등학교 <span>창의(創意)</span></p>' : ''}</div>
@@ -712,6 +718,7 @@ function confirmReset() {
     go("gate", 0, GATE_START);
     $("world").focus({ preventScroll: true });
     notify(saveMessage === "자동 저장" ? "새 모험을 시작했습니다." : "이 창에서 새 모험을 시작했습니다. 브라우저에 저장할 수 없습니다.");
+    showFirstTutorial("start");
   };
 }
 function showHelp() {
@@ -729,9 +736,24 @@ function showHelp() {
     ["↑", "대화 · 입장 · 계단 한 층 올라가기"], ["↓", "계단에서 한 층 내려가기"],
     ["숫자", "문제 답 고르기"], ["F", "보스 문제를 맞혀 얻은 학자 필살기"], ["M", "캠퍼스 지도"], ["J", "모험 일지"], ["Esc", "메뉴 · 닫기"]
   ];
-  show("help", "조작 안내", (coarseInput.matches ? touchHelp : keyboardHelp)
+  const demos = Object.entries(tutorials).map(([id, guide]) =>
+    `<button class="rowbtn" data-tutorial="${id}">${guide.title}<span>GIF 보기</span></button>`).join("");
+  show("help", "조작 안내", '<h3 class="choice-title">플레이 예시</h3>' + demos +
+    '<h3 class="choice-title">조작 키</h3>' + (coarseInput.matches ? touchHelp : keyboardHelp)
     .map(([key, action]) => `<div class="help-row"><kbd>${key}</kbd><span>${action}</span></div>`).join("") +
     '<button class="rowbtn" id="practice-again">조작 연습 다시 하기</button>');
+  for (const button of $("panel").querySelectorAll("[data-tutorial]")) {
+    const id = button.dataset.tutorial;
+    button.onclick = () => {
+      const helpBack = panelBack;
+      showTutorial(id);
+      panelBack = () => {
+        showHelp();
+        panelBack = helpBack;
+        $("panel").querySelector(`[data-tutorial="${id}"]`).focus();
+      };
+    };
+  }
   $("practice-again").onclick = () => { progress.practice = 0; save(); closePanel(); };
 }
 function quiz(id) {
@@ -914,6 +936,7 @@ function interact() {
   if (o.room) {
     playEffect("door");
     go("classroom", scene.floor, sideStairs.classroom[0].x, -1, o.room);
+    if (courseRun) showFirstTutorial("classroom");
     return;
   }
   if (o.type === "board") {
@@ -1136,6 +1159,7 @@ function enterBattle(i,entryX=190) {
   playEffect("door");
   go(i === 4 ? "roof" : "arena", i === 4 ? 6 : 1, entryX, i);
   if (i === 4 && progress.won) return;
+  if (showFirstBossTutorial(i)) return;
   const layers = bossStudies[i].length;
   dialogue("요롱이", "hero", subjects[i].intro + "<br>보호막이 " + layers +
     "겹이야. 기본 공격과 스킬로 체력 눈금까지 깎자. 문제를 맞힌 뒤 F나 필살기 버튼으로 보호막을 깨야 해!", "전투 시작");
@@ -1866,3 +1890,6 @@ if (resumeFoe) {
   resumeFoe = null;
 }
 statusBars();
+if (scene.type === "gate" && !progress.intro) showFirstTutorial("start");
+if (courseRun) showFirstTutorial("classroom");
+if (foes.some(e => e.boss && !e.dying)) showFirstBossTutorial(scene.subject);

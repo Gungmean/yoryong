@@ -605,8 +605,8 @@ function monsters() {
       r(x - 10, e.y - h - 5, (20 * e.hp) / e.max, 2, "#e4a28c");
     }
     if (profile && !e.dying && (e.warn > 0 || Math.abs(e.x - player.x) < 105))
-      label(e.warn > 0 ? profile.cue : profile.name, x, e.y - h - 14,
-        e.warn > 0 ? "#ffdf9d" : "#f1e3d2", "#282e3a", 8);
+      threatLabel(e.warn > 0 ? profile.cue : profile.name, x, e.y - h - 14,
+        e.warn > 0 ? "#ffdf9d" : "#f1e3d2", e.warn > 0 ? subjectMarkTones[e.kind] : "paper");
   }
 }
 function friendlyEffects() {

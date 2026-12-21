@@ -120,6 +120,10 @@ function pushBossShot(e, id, shot) {
   });
 }
 
+function queueThreatZone(zone, dir, id, dmg, rift) {
+  bossZones.push({...zone, dir, id, dmg, rift, timer:-zone.delay, hit:false, struck:false});
+}
+
 function launchBossBolts(e, dt) {
   for (const pending of e.bolts) {
     pending.remaining -= dt;
@@ -145,12 +149,8 @@ function releaseBossMove(e) {
     pushBossShot(e, move.id, {mirror, x:x - dir * span, y:y - span * slope,
       vx:dir * speed, vy:speed * slope, rx:16, ry:11, life:2 * span / speed});
   }
-  for (const zone of strikes) {
-    bossZones.push({
-      ...zone, dir, id: move.id, rift: e.kind === 4, dmg: e.kind === 4 ? 19 : 14,
-      timer: -zone.delay, hit: false, struck: false,
-    });
-  }
+  for (const zone of strikes)
+    queueThreatZone(zone, dir, move.id, e.kind === 4 ? 19 : 14, e.kind === 4);
   if (move.dash) {
     e.rush = { start, end, elapsed: 0, duration: .65, hit: false, id: move.id };
     playEffect("bossRush");

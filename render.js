@@ -560,6 +560,9 @@ function monsters() {
     let x = e.x - cam,
       bob = e.boss ? Math.sin(clock * 2) * 2 : 0,
       h = e.height;
+    if (!e.boss && (x < -55 || x > W + 55)) continue;
+    const profile = e.boss ? null : hallMonsters[e.kind];
+    const spriteId = profile?.sprite ?? ("foe" + e.kind);
     if (e.warn > 0 && e.boss && !quietCombat()) {
       const windup = bossWarningProgress(e);
       const lean = 1 - (1 - windup) ** 2;
@@ -571,7 +574,7 @@ function monsters() {
         case 4: h += 11 * lean; bob -= 8 * lean; break;
       }
     }
-    shadow(x, GROUND + 2, e.boss ? e.half * .92 : 10);
+    shadow(x, GROUND + 2, e.half * (e.boss ? .92 : .64));
     if (e.rush && !quietCombat()) {
       for (const trail of [3, 2, 1]) {
         g.globalAlpha = .27 / trail;
@@ -586,8 +589,8 @@ function monsters() {
         : Math.min(1, e.dying * 5);
     }
     const frame=monsterFrame(e);
-    if (!e.dying) reflectFieldActor("foe"+e.kind,frame,x,e.y,h,e.dir>0);
-    drawFieldActor("foe" + e.kind,frame,x,e.y+bob,h,e.dir>0);
+    if (!e.dying) reflectFieldActor(spriteId,frame,x,e.y,h,e.dir>0);
+    drawFieldActor(spriteId,frame,x,e.y+bob,h,e.dir>0);
     g.globalAlpha = 1;
     g.filter = "none";
     if (e.boss && !e.dying && (wardClosed(e) || e.wardBreak > 0)) {
@@ -601,6 +604,9 @@ function monsters() {
       r(x - 10, e.y - h - 5, 20, 3, "#38333c");
       r(x - 10, e.y - h - 5, (20 * e.hp) / e.max, 2, "#e4a28c");
     }
+    if (profile && !e.dying && (e.warn > 0 || Math.abs(e.x - player.x) < 105))
+      label(e.warn > 0 ? profile.cue : profile.name, x, e.y - h - 14,
+        e.warn > 0 ? "#ffdf9d" : "#f1e3d2", "#282e3a", 8);
   }
 }
 function friendlyEffects() {
@@ -644,6 +650,7 @@ function friendlyEffects() {
   g.restore();
 }
 function drawThreatGround() {
+  for (const e of foes) if (!e.boss && e.warn > 0) drawHallWarning(e);
   for (const e of foes) if (e.boss && e.plan) {
     if (e.plan.liquidX != null && (e.warn > 0 || shots.some(shot => shot.wave))) drawSeismicBed(e.plan);
     if (e.plan.lamp && (e.warn > 0 || bossZones.some(zone => zone.bend))) drawGrowthLamp(e.plan.lamp);
@@ -653,6 +660,7 @@ function drawThreatGround() {
     }
   }
   for (const zone of bossZones) {
+    if (zone.lamp) drawGrowthLamp(zone.lamp);
     drawBossZone(zone, zone.timer < 0, zone.timer < 0 ? 1 + zone.timer / zone.delay : 1);
   }
   const mirrorShot = shots.find(s => s.mirror);

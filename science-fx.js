@@ -62,8 +62,8 @@ function drawTravelingWave(shot, frame) {
   const clip = shot.wave === "P" ? "pWave" : "sWave";
   const x = shot.x - cam;
   const drawn = scienceStamp(clip, quietCombat() ? 2 : frame, x, GROUND,
-    shot.rx / 43, .66, shot.vx < 0);
-  if (x >= 14 && x <= W - 14)
+    shot.rx / 43, shot.hall ? .48 : .66, shot.vx < 0);
+  if (!shot.hall && x >= 14 && x <= W - 14)
     threatLabel(shot.wave + "파", x, GROUND - 47, color, shot.wave === "P" ? "water" : "amber");
   return drawn;
 }
@@ -78,7 +78,7 @@ function drawGravityWake(zone, t, warning) {
 
 function drawScienceBack() {
   for (const e of foes) {
-    const field = e.warn > 0 && e.plan?.move.rule === "gravity" && e.plan.strikes[0];
+    const field = e.boss && e.warn > 0 && e.plan?.move.rule === "gravity" && e.plan.strikes[0];
     if (field) drawGravityWake(field, bossWarningProgress(e), true);
   }
   const quiet = quietCombat();

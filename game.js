@@ -990,15 +990,15 @@ function bubble(t) {
   });
 }
 function enemy(x, kind, boss = false) {
-  const stats = bossStats[kind];
+  const stats = boss ? bossStats[kind] : hallMonsters[kind];
   const health = boss ? stats.hp : 34;
   return {
     x,
     y: GROUND,
     kind,
     boss,
-    height: boss ? stats.height : 27,
-    half: boss ? stats.half : 18,
+    height: stats.height,
+    half: stats.half,
     hp: health,
     max: health,
     time: 1.8,
@@ -1014,35 +1014,6 @@ function enemy(x, kind, boss = false) {
     readyWard: null,
     studyRetry: 0,
   };
-}
-function stepHallFoe(e, dt) {
-  const dx = player.x - e.x;
-  if (e.warn > 0) {
-    e.warn = Math.max(0, e.warn - dt);
-    if (!e.warn) {
-      e.action = .32;
-      e.time = 1.35;
-      const forward = dx * e.dir;
-      if (forward >= -6 && forward <= 55 && Math.abs(player.y - e.y) < 37) hurt(5);
-    }
-    return;
-  }
-  if (e.action > 0) return;
-  e.time -= dt;
-  const inTerritory = Math.abs(player.x - e.home) < (e.chasing ? 245 : 215);
-  e.chasing = inTerritory && Math.abs(dx) < (e.chasing ? 210 : 175);
-  if (e.chasing && Math.abs(dx) < 55 && Math.abs(player.y - e.y) < 37 && e.time <= 0) {
-    e.dir = Math.sign(dx) || e.dir;
-    e.warn = .4;
-    return;
-  }
-  const patrolX = e.home + Math.sin(clock * .9 + e.home) * 36;
-  const travel = e.chasing ? Math.sign(dx) * Math.max(0, Math.abs(dx) - 32) : patrolX - e.x;
-  if (Math.abs(travel) > 1 && e.slow <= 0) {
-    e.dir = Math.sign(travel);
-    e.x += e.dir * Math.min(Math.abs(travel), (e.chasing ? 31 : 23) * dt);
-  }
-  e.y = GROUND - Math.abs(Math.sin(clock * 3 + e.home)) * 5;
 }
 function platforms() {
   if (scene.type === "gate") return [];
@@ -1114,9 +1085,10 @@ function setScene() {
   keys.clear();
   if (scene.type === "floor" && scene.floor >= 2) {
     hallSpawnX.forEach((x, index) => {
-      const spawnId = (scene.floor - 2) * hallSpawnX.length + index;
+      const kind = scene.floor - 2;
+      const spawnId = kind * hallSpawnX.length + index;
       if (!progress.clearedHallSpawns.includes(spawnId))
-        foes.push({ ...enemy(x, 5), spawnId, chasing: false });
+        foes.push({ ...enemy(x, kind), spawnId, chasing: false });
     });
   }
   if (scene.type === "arena" || (scene.type === "roof" && !progress.won)) {

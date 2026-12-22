@@ -36,6 +36,8 @@
 
 중력 문항은 [NASA의 만유인력 설명](https://science.nasa.gov/learn/basics-of-space-flight/glossary/), 지구과학 문항은 USGS의 [해저 확장 증거](https://pubs.usgs.gov/gip/dynamic/developing.html)와 [지진파의 경로](https://www.usgs.gov/media/images/p-wave-and-s-wave-paths-through-earth)를 참고했습니다.
 
+온도와 반응 속도, 굴광성 문항은 OpenStax 설명을 참고했습니다. [충돌 이론](https://openstax.org/books/chemistry-2e/pages/12-5-collision-theory) · [식물의 빛 반응](https://openstax.org/books/biology-2e/pages/30-6-plant-sensory-systems-and-responses)
+
 | 조작 | 키 |
 | --- | --- |
 | 좌우 이동 | ← → |

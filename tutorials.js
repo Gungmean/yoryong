@@ -30,11 +30,12 @@ const tutorials = {
 function showTutorial(id, intro = "") {
   const guide = tutorials[id];
   const source = "assets/tutorials/" + id;
+  const poster = source + ".webp?v=curriculum-2022";
   const steps = guide.steps.map(([key, action, touchKey]) =>
     `<li><kbd>${coarseInput.matches && touchKey ? touchKey : key}</kbd><span>${action}</span></li>`).join("");
   show("tutorial", guide.title, `<div class="tutorial-guide">
     <div class="tutorial-demo">
-      <img id="tutorial-image" src="${source}.webp" width="576" height="324" style="background-image:url('${source}.webp')" alt="">
+      <img id="tutorial-image" src="${poster}" width="576" height="324" style="background-image:url('${poster}')" alt="">
       <div class="tutorial-playback"><button id="tutorial-play" type="button">GIF 재생</button></div>
     </div>
     <div class="tutorial-instructions">
@@ -45,7 +46,7 @@ function showTutorial(id, intro = "") {
   </div>`);
   const image = $("tutorial-image"), play = $("tutorial-play"), next = $("tutorial-continue");
   function setPlaying(playing) {
-    image.src = source + (playing ? ".gif" : ".webp");
+    image.src = playing ? source + ".gif?v=curriculum-2022" : poster;
     play.textContent = playing ? "움직임 멈추기" : "GIF 재생";
     play.dataset.playing = String(playing);
   }

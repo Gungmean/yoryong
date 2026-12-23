@@ -17,18 +17,20 @@
 
 모험 일지(J)의 **진로 선택 과학 · 8과목**에는 과목별 개념과 성취기준 코드가 있습니다. 보스의 보호막 문제를 풀면 학자 필살기를 쓸 수 있습니다. [교육부 고시 제2022-33호 별책 9](https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=141&boardSeq=93458&lev=0&search=)
 
+교실 퀴즈 6개와 보스 보호막 퀴즈 12개는 **역학과 에너지, 물질과 에너지, 세포와 물질대사, 지구시스템과학**의 13개 내용 영역에서 대표 개념을 다룹니다. 문제 화면에 관련 단원이 표시됩니다. [2022 개정 교육과정 공식 고시](https://ncic.re.kr/bbs/ncicnotice/view/845.do)
+
 | 진로 선택 과목 | 게임에서 다루는 내용 |
 | --- | --- |
-| 역학과 에너지 | 포물선 운동에서 수평 이동 거리 비교, 인공위성의 원운동 |
+| 역학과 에너지 | 포물선 운동과 중력, 열역학 제1법칙, 탄성파의 반사와 메아리 |
 | 전자기와 양자 | 편광판의 투과축, 두 빛의 경로 차와 간섭 |
-| 물질과 에너지 | 농도 변화량으로 평균 반응 속도 비교, 온도와 촉매 |
+| 물질과 에너지 | 이상 기체와 압력, 몰랄 농도, 헤스 법칙, 온도와 반응 속도 |
 | 화학 반응의 세계 | 산화·환원과 전자의 이동, 표준 전지 전위차 |
-| 세포와 물질대사 | 명반응과 탄소 고정 반응, 기질 수준의 인산화와 산화적 인산화 |
+| 세포와 물질대사 | 세포막과 삼투, 효소와 활성화 에너지, 세포호흡과 광합성 |
 | 생물의 유전 | DNA 반보존적 복제, 전사와 번역, 세포 분화와 유전자 발현 |
-| 지구시스템과학 | 섭입하는 판이 당기는 힘, 플룸, 지진파의 전달과 도착 시간 차 |
+| 지구시스템과학 | 지진파와 지구 내부, 에크만 수송, 상승하는 공기의 단열 팽창 |
 | 행성우주과학 | 케플러 제3법칙, 식 현상으로 외계 행성의 공전 주기 추정 |
 
-생명과학 열쇠를 얻으려면 4층에서 어둠과 조명 아래의 완두를 비교하고, 발아 씨앗과 유리구슬 대조군의 산소 변화를 관찰합니다. 생명과학 보스와 옥상에서는 실험에서 배운 광합성과 세포호흡을 응용합니다. [OpenStax의 광합성 명반응](https://openstax.org/books/biology-2e/pages/8-2-the-light-dependent-reactions-of-photosynthesis) · [OpenStax의 산화적 인산화](https://openstax.org/books/biology-2e/pages/7-4-oxidative-phosphorylation)
+생명과학 열쇠를 얻으려면 4층에서 어둠과 조명 아래의 완두를 비교하고, 발아 씨앗과 유리구슬 대조군의 산소 변화를 관찰합니다. 생명과학실과 옥상에서는 삼투, 효소, 광합성의 명반응을 묻습니다. [OpenStax의 광합성 명반응](https://openstax.org/books/biology-2e/pages/8-2-the-light-dependent-reactions-of-photosynthesis) · [OpenStax의 산화적 인산화](https://openstax.org/books/biology-2e/pages/7-4-oxidative-phosphorylation)
 
 기본 공격과 장착 스킬로 체력 눈금까지 깎으면 보호막이 나타납니다. 과목 보스의 눈금은 72%와 35%, 옥상 보스는 80%, 60%, 38%, 18%입니다. 보호막마다 전장이 평소 속도의 7%까지 느려지고, 전장 위에 관측 문제와 16초 제한시간이 나타납니다. 숫자 1·2·3 또는 터치로 답하세요. 오답을 고르면 힌트와 함께 3초가 줄어듭니다. 시간이 다 되면 보스가 다시 공격하고, 약 4초 뒤에 같은 문제에 다시 도전할 수 있습니다.
 
@@ -36,7 +38,7 @@
 
 중력 문항은 [NASA의 만유인력 설명](https://science.nasa.gov/learn/basics-of-space-flight/glossary/), 지구과학 문항은 USGS의 [해저 확장 증거](https://pubs.usgs.gov/gip/dynamic/developing.html)와 [지진파의 경로](https://www.usgs.gov/media/images/p-wave-and-s-wave-paths-through-earth)를 참고했습니다.
 
-온도와 반응 속도, 굴광성 문항은 OpenStax 설명을 참고했습니다. [충돌 이론](https://openstax.org/books/chemistry-2e/pages/12-5-collision-theory) · [식물의 빛 반응](https://openstax.org/books/biology-2e/pages/30-6-plant-sensory-systems-and-responses)
+반응 속도는 OpenStax의 충돌 이론을, 지구시스템과학의 해수와 대기 문항은 NOAA 자료를 참고했습니다. [충돌 이론](https://openstax.org/books/chemistry-2e/pages/12-5-collision-theory) · [에크만 수송](https://repository.library.noaa.gov/view/noaa/22807/noaa_22807_DS1.pdf#page=5) · [공기의 단열 변화](https://marine.weather.gov/glossary.php?word=adiabatic)
 
 | 조작 | 키 |
 | --- | --- |

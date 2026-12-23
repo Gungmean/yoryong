@@ -33,7 +33,7 @@ function studyQuestion({ title, art, question, lessonId }, onCorrect) {
     `<button class="opt" data-answer="${i}"><kbd>${i+1}</kbd>${choice}</button>`).join("");
   const extra = lessonEntry(lessonId);
   show("quiz", title, `<div class="conversation"><img class="portrait" src="${portraitPath(art)}" alt="">
-    <div><p class="quiz-question">${question.prompt}</p></div></div>
+    <div><p class="study-topic">${question.course} · ${question.unit}</p><p class="quiz-question">${question.prompt}</p></div></div>
     ${choices}<p class="quiz-note" role="status"></p>${extra}`);
   $("panel").querySelectorAll("[data-answer]").forEach(button => {
     button.onclick = () => {
@@ -127,6 +127,8 @@ function challengeWard(boss) {
   const field = $("ward-question");
   beginPanel("ward", field);
   $("ward-layer").textContent = "보호막 " + (round + 1) + " / " + stages.length;
+  $("ward-unit").textContent = question.unit;
+  $("ward-unit").title = question.course;
   $("ward-prompt").textContent = question.prompt;
   $("ward-hint").textContent = "";
   $("ward-answers").innerHTML = question.choices.map((choice, i) =>
